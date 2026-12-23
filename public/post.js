@@ -1,8 +1,45 @@
-export const DEFAULTS = {
-  title: "{date} 출석합니다",
-  body: "{date} {weekday} 출석체크합니다.",
-  time: "09:00",
-};
+// 띄어쓰기와 줄바꿈까지 그대로 복사되는 고정 문구입니다.
+export const TITLE = "♥ 리니지 2.7 반하자 반놀자 에코서버 악세인첸X 순정 버전 ♥";
+
+export const BODY = `♥ 에코서버는 2.7 반하자 반놀자 3주 운영합니다 ♥
+
+♥ 텔레그램 ecoserver7 ♥
+
+♥ 옛날 리니지의 향수를 느끼고 싶은분 ♥
+
+♥ 직장인 , 라이트 유저 대환영 ♥
+
+♥ 미니맵 , 파티창 , ATS 구현 ♥
+
+♥ 2.7 버전의 모든 몬스터  , 사냥터 , 아이템 활용 ♥
+
+♥ 한차수만 해도 다음차 고정되는 매력있는 서버 ♥
+
+♥ 사냥 및 전투가 재밌는 서버 ♥
+
+♥ 오픈동접 800명 돌파 ♥
+
+♥ 활발한 뎅거래 뎅게시판 배치 ♥
+
+♥ 매주 수요일 , 일요일 공성 ♥
+
+♥ 밸런스 최고 , 전투 꿀잼 ♥
+
+♥ 소통이 부재하여 , 힘드셨던 분들 ♥
+
+♥ 솔로플레이 , 혈맹플레이 , 중립혈맹 모두 입맛을 맞췄습니다 ♥
+
+♥ 오래오래 가실 고정 혈원분들 환영 ♥
+
+♥ 그때그시절 15년전 2.7 순정버전을 느껴보세요 ♥
+
+♥   서버주소 ecoserver2.net   ♥
+
+♥   서버주소 ecoserver2.net   ♥
+
+♥   서버주소 ecoserver2.net   ♥`;
+
+export const DEFAULT_TIME = "09:00";
 
 const site = (name, writeUrl = "", attendUrl = "") => ({ name, writeUrl, attendUrl });
 
@@ -59,11 +96,6 @@ export function koreanDate(now = new Date()) {
     date: `${parts.year}-${parts.month}-${parts.day}`,
     weekday: parts.weekday,
   };
-}
-
-export function fill(template, now = new Date()) {
-  const { date, weekday } = koreanDate(now);
-  return template.replaceAll("{date}", date).replaceAll("{weekday}", weekday);
 }
 
 /** 기본값과 다른 항목만 저장해, 나중에 바뀐 기본값이 반영되게 합니다. */

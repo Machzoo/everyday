@@ -69,8 +69,15 @@ h2 {
   border-top: 1px solid var(--line);
 }
 
+#title,
 #body {
   white-space: pre-wrap;
+}
+
+/* 본문이 길어도 사이트 버튼이 화면 가까이에 있도록 안에서 스크롤합니다. */
+#body {
+  max-height: 9.6rem;
+  overflow-y: auto;
 }
 
 #message {

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ATTEND_WAIT_MS, calendarUrl, countdown, fill, loadSites, saveSites, webUrl } from "../public/post.js";
+import { ATTEND_WAIT_MS, calendarUrl, countdown, koreanDate, loadSites, saveSites, webUrl } from "../public/post.js";
 
 // UTC로는 23일이지만 한국은 이미 24일인 시각
 const now = new Date("2026-12-23T15:30:00Z");
 
-test("fills in the Korean date and weekday", () => {
-  assert.equal(fill("{date} {weekday}", now), "2026-12-24 목요일");
+test("knows the Korean date and weekday", () => {
+  assert.deepEqual(koreanDate(now), { date: "2026-12-24", weekday: "목요일" });
 });
 
 test("builds a daily reminder in Korean time", () => {

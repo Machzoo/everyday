@@ -1,9 +1,10 @@
 import {
   ATTEND_WAIT_MS,
-  DEFAULTS,
+  BODY,
+  DEFAULT_TIME,
+  TITLE,
   calendarUrl,
   countdown,
-  fill,
   koreanDate,
   loadSites,
   saveSites,
@@ -34,9 +35,7 @@ function element(tag, props = {}, ...children) {
   return node;
 }
 
-const settings = Object.fromEntries(
-  Object.entries(DEFAULTS).map(([key, value]) => [key, read(key) ?? value]),
-);
+let time = read("time") ?? DEFAULT_TIME;
 const sites = loadSites(read("sites"));
 // 오늘 연 사이트 번호. 날짜가 바뀌면 비웁니다.
 let opened = { date: "", sites: [] };
@@ -53,9 +52,9 @@ try {
   // 저장된 값이 깨졌으면 새로 시작합니다.
 }
 
-async function copy(id, name) {
+async function copy(text, name) {
   try {
-    await navigator.clipboard.writeText($(id).textContent);
+    await navigator.clipboard.writeText(text);
     $("message").textContent = `${name}을 복사했습니다.`;
   } catch {
     $("message").textContent = `복사하지 못했습니다. ${name}을 길게 눌러 직접 복사해 주세요.`;
@@ -98,7 +97,7 @@ function siteRow(site, index, isOpened, attended) {
     const open = link(url, "button primary open", site.name, status);
     // 새 탭이 열리기 전에 제목을 복사해 두어 바로 붙여 넣을 수 있게 합니다.
     open.addEventListener("click", () => {
-      copy("title", "제목");
+      copy(TITLE, "제목");
       markOpened(index);
     });
     row.append(open);
@@ -131,8 +130,6 @@ function render() {
   const ready = sites.flatMap((site, i) => (webUrl(site.writeUrl) ? [i] : []));
   const count = ready.filter((i) => today.includes(i)).length;
   $("today").textContent = `${date} ${weekday}`;
-  $("title").textContent = fill(settings.title);
-  $("body").textContent = fill(settings.body);
   $("state").textContent = `오늘 ${count}/${ready.length}곳 열었음`;
   $("state").dataset.done = ready.length > 0 && count === ready.length;
   $("attend").replaceChildren(
@@ -145,19 +142,18 @@ function render() {
       siteRow(site, i, today.includes(i), today.includes(`attend-${i}`)),
     ),
   );
-  $("calendar").href = calendarUrl(settings.time, location.origin);
+  $("calendar").href = calendarUrl(time, location.origin);
   tick();
 }
 
-for (const key of Object.keys(DEFAULTS)) {
-  const input = $(`${key}-input`);
-  input.value = settings[key];
-  input.addEventListener("input", () => {
-    settings[key] = input.value || DEFAULTS[key];
-    write(key, settings[key]);
-    render();
-  });
-}
+$("title").textContent = TITLE;
+$("body").textContent = BODY;
+$("time-input").value = time;
+$("time-input").addEventListener("input", (event) => {
+  time = event.target.value || DEFAULT_TIME;
+  write("time", time);
+  render();
+});
 
 const SITE_FIELDS = { name: "이름", writeUrl: "글쓰기 주소", attendUrl: "출석체크 주소 (없으면 비워 두기)" };
 sites.forEach((site, index) => {
@@ -180,8 +176,8 @@ sites.forEach((site, index) => {
   $("site-settings").append(group);
 });
 
-$("copy-title").addEventListener("click", () => copy("title", "제목"));
-$("copy-body").addEventListener("click", () => copy("body", "내용"));
+$("copy-title").addEventListener("click", () => copy(TITLE, "제목"));
+$("copy-body").addEventListener("click", () => copy(BODY, "내용"));
 // 페이지를 열어 둔 채 날짜가 바뀌어도 오늘 글로 갱신합니다.
 document.addEventListener("visibilitychange", render);
 setInterval(render, 60_000);

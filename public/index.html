@@ -29,7 +29,7 @@
       <section class="field">
         <div>
           <h2>내용</h2>
-          <p id="body"></p>
+          <p id="body" tabindex="0"></p>
         </div>
         <button id="copy-body" aria-label="내용 복사">복사</button>
       </section>
@@ -41,11 +41,7 @@
 
       <details id="settings">
         <summary>설정</summary>
-        <label for="title-input">제목</label>
-        <input id="title-input" />
-        <label for="body-input">내용</label>
-        <textarea id="body-input" rows="4"></textarea>
-        <p class="hint">{date}는 오늘 날짜로, {weekday}는 요일로 바뀝니다. 이 브라우저에만 저장됩니다.</p>
+        <p class="hint">바꾼 내용은 이 브라우저에만 저장됩니다.</p>
         <div id="site-settings"></div>
         <label for="time-input">알림 시간 (한국 시간)</label>
         <input id="time-input" type="time" />
