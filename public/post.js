@@ -50,7 +50,7 @@ export const DEFAULT_SITES = [
     "https://linfree.net/01/write?sca=",
     "https://linfree.net/bbs/board.php?bo_table=attendance",
   ),
-  site("우아미", "https://uami7.net/bbs/write.php?bo_table=manu5_51"),
+  site("우아미 (채팅3개)", "https://uami7.net/bbs/write.php?bo_table=manu5_51"),
   site("서버픽", "https://www.pageon.xyz/community/promotion"),
 ];
 
