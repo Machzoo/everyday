@@ -83,14 +83,14 @@ export function koreanDate(now = new Date()) {
 
 export const MESSAGE_TITLE = "닉네임 '종료' 홍보이벤트";
 
-const host = (url) => url.hostname.replace(/^www\./, "");
-const path = (url) => url.pathname.replace(/\/+$/, "");
+export const host = (url) => url.hostname.replace(/^www\./, "");
+export const path = (url) => url.pathname.replace(/\/+$/, "");
 
 /** 글쓰기, 목록, 출석체크 페이지처럼 올린 글이 아닌 주소인지 확인합니다. */
-function isNotPost(url, site) {
+export function isNotPost(url, site) {
   const write = new URL(site.writeUrl);
   const last = path(url).split("/").pop();
-  if (last === "" || last === "write" || last === "write.php") return true;
+  if (/^(|write|write\.php|new|create|edit)$/.test(last)) return true;
   if (last === "board.php") {
     const table = url.searchParams.get("bo_table");
     const attend = site.attendUrl && new URL(site.attendUrl).searchParams.get("bo_table");
@@ -121,6 +121,12 @@ export function findPosts(text) {
     }
   }
   return { found, error: found.length ? null : error };
+}
+
+/** 주소가 아직 없는 다음 사이트 번호. 카운트다운 중인 사이트는 뒤로 미룹니다. 없으면 -1 */
+export function nextSite(urls, timers, now = Date.now()) {
+  const left = SITES.map((_, i) => i).filter((i) => !urls[i]);
+  return left.find((i) => !countdown(timers[i] ?? 0, now)) ?? left[0] ?? -1;
 }
 
 /** 네 주소가 모두 있을 때만 보낼 메시지를 만듭니다. */

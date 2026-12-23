@@ -17,6 +17,11 @@
       </header>
       <p id="today"></p>
 
+      <section id="next" hidden>
+        <p id="next-message" role="status"></p>
+        <button id="next-stop">멈추기</button>
+      </section>
+
       <ul id="attend"></ul>
 
       <section class="field">
@@ -38,6 +43,18 @@
       <h2>사이트 바로가기</h2>
       <p class="hint">누르면 제목이 복사되고 글쓰기 페이지가 열립니다.</p>
       <ul id="sites"></ul>
+
+      <details id="helper">
+        <summary>탭 이동 줄이기 (PC)</summary>
+        <p>아래 버튼을 북마크바로 끌어다 놓으세요. 북마크바는 Ctrl+Shift+B로 켭니다.</p>
+        <a id="bookmarklet" class="button">출석 도우미</a>
+        <ol>
+          <li>위의 사이트 버튼으로 글쓰기 창을 엽니다.</li>
+          <li>북마크바의 출석 도우미를 누르면 제목과 본문이 채워집니다. 확인하고 직접 등록합니다.</li>
+          <li>올린 글에서 다시 누르면 주소가 저장되고 다음 사이트의 글쓰기 창이 열립니다.</li>
+        </ol>
+        <p id="helper-message" role="status"></p>
+      </details>
 
       <section id="share">
         <h2>글 주소 보내기</h2>

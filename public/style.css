@@ -170,6 +170,40 @@ button,
   font-weight: 600;
 }
 
+#next {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  background: light-dark(#dcefe6, #203a2f);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#helper {
+  margin-top: 1.5rem;
+}
+
+#helper summary {
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+#helper ol {
+  margin: 0.75rem 0;
+  padding-left: 1.25rem;
+}
+
+#bookmarklet {
+  margin-top: 0.75rem;
+  cursor: grab;
+}
+
 #share {
   margin-top: 2rem;
   padding-top: 1.25rem;

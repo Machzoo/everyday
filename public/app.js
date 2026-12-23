@@ -7,7 +7,9 @@ import {
   countdown,
   findPosts,
   koreanDate,
+  nextSite,
 } from "./post.js";
+import { bookmarklet } from "./helper.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,28 +35,26 @@ function element(tag, props = {}, ...children) {
   return node;
 }
 
-// 오늘 연 사이트 번호. 날짜가 바뀌면 비웁니다.
-let opened = { date: "", sites: [] };
-try {
-  opened = JSON.parse(read("opened")) ?? opened;
-} catch {
-  // 저장된 값이 깨졌으면 새로 시작합니다.
-}
-// 사이트 번호별 카운트다운이 끝나는 시각. 새로고침해도 이어집니다.
-let timers = {};
-try {
-  timers = JSON.parse(read("timers")) ?? {};
-} catch {
-  // 저장된 값이 깨졌으면 새로 시작합니다.
+function load(key, fallback) {
+  try {
+    return JSON.parse(read(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-// 오늘 올린 글의 주소를 사이트 순서대로 담습니다. 날짜가 바뀌면 비웁니다.
-let posts = { date: "", urls: [] };
-try {
-  posts = JSON.parse(read("posts")) ?? posts;
-} catch {
-  // 저장된 값이 깨졌으면 새로 시작합니다.
+// opened: 오늘 연 사이트 번호. 날짜가 바뀌면 비웁니다.
+// timers: 사이트 번호별 카운트다운이 끝나는 시각. 새로고침해도 이어집니다.
+// posts: 오늘 올린 글의 주소를 사이트 순서대로 담습니다. 날짜가 바뀌면 비웁니다.
+let opened;
+let timers;
+let posts;
+function loadAll() {
+  opened = load("opened", { date: "", sites: [] });
+  timers = load("timers", {});
+  posts = load("posts", { date: "", urls: [] });
 }
+loadAll();
 
 async function copy(text, name) {
   try {
@@ -168,6 +168,53 @@ async function copyMessage() {
   }
 }
 
+// 북마크 버튼이 올린 글의 주소를 #post= 뒤에 붙여 이 페이지를 엽니다.
+function receivePost() {
+  const address = new URLSearchParams(location.hash.slice(1)).get("post");
+  if (!address) return;
+  history.replaceState(null, "", location.pathname);
+  const { found, error } = findPosts(address);
+  if (error) {
+    say(error);
+    return;
+  }
+  const [{ index, url }] = found;
+  savePost(index, url);
+  render();
+  moveOn(index);
+}
+
+function moveOn(savedIndex) {
+  const saved = `${SITES[savedIndex].name} 주소를 저장했습니다.`;
+  const startsAt = Date.now() + 1500;
+  $("next").hidden = false;
+  const timer = setInterval(step, 250);
+  $("next-stop").onclick = () => {
+    clearInterval(timer);
+    $("next").hidden = true;
+  };
+  step();
+
+  function step() {
+    const next = nextSite(todayUrls(), timers);
+    if (next === -1) {
+      clearInterval(timer);
+      $("next-message").textContent = `${saved} 네 곳을 모두 마쳤습니다. 맨 아래에서 메시지를 복사하세요.`;
+      $("next-stop").hidden = true;
+      $("copy-message").scrollIntoView({ block: "end" });
+      return;
+    }
+    const left = countdown(timers[next] ?? 0);
+    $("next-message").textContent = left
+      ? `${saved} ${left} 뒤 다음 사이트(${SITES[next].name})로 이동합니다.`
+      : `${saved} 다음 사이트(${SITES[next].name})로 이동합니다.`;
+    if (left || Date.now() < startsAt) return;
+    clearInterval(timer);
+    markOpened(next);
+    location.href = SITES[next].writeUrl;
+  }
+}
+
 // 버튼을 다시 만들지 않고 글자만 바꿔, 세는 동안에도 누를 수 있게 합니다.
 function tick() {
   SITES.forEach((_, index) => {
@@ -212,9 +259,21 @@ $("copy-title").addEventListener("click", () => copy(TITLE, "제목"));
 $("copy-body").addEventListener("click", () => copy(BODY, "내용"));
 $("paste").addEventListener("click", pasteAddress);
 $("copy-message").addEventListener("click", copyMessage);
+$("bookmarklet").href = bookmarklet(location.origin);
+$("bookmarklet").addEventListener("click", (event) => {
+  event.preventDefault();
+  $("helper-message").textContent = "누르지 말고 북마크바로 끌어다 놓아 주세요.";
+});
+// 다른 탭에서 저장한 주소와 카운트다운을 바로 반영합니다.
+window.addEventListener("storage", () => {
+  loadAll();
+  render();
+});
+window.addEventListener("hashchange", receivePost);
 // 페이지를 열어 둔 채 날짜가 바뀌어도 오늘 글로 갱신합니다.
 document.addEventListener("visibilitychange", render);
 setInterval(render, 60_000);
 setInterval(tick, 250);
 
 render();
+receivePost();
