@@ -80,3 +80,51 @@ export function koreanDate(now = new Date()) {
     weekday: parts.weekday,
   };
 }
+
+export const MESSAGE_TITLE = "닉네임 '종료' 홍보이벤트";
+
+const host = (url) => url.hostname.replace(/^www\./, "");
+const path = (url) => url.pathname.replace(/\/+$/, "");
+
+/** 글쓰기, 목록, 출석체크 페이지처럼 올린 글이 아닌 주소인지 확인합니다. */
+function isNotPost(url, site) {
+  const write = new URL(site.writeUrl);
+  const last = path(url).split("/").pop();
+  if (last === "" || last === "write" || last === "write.php") return true;
+  if (last === "board.php") {
+    const table = url.searchParams.get("bo_table");
+    const attend = site.attendUrl && new URL(site.attendUrl).searchParams.get("bo_table");
+    return !url.searchParams.get("wr_id") || table === attend;
+  }
+  const list = path(write).replace(/\/write$/, "");
+  const hasId = [...url.searchParams].some(([key, value]) => key !== "page" && /\d/.test(value));
+  return path(url) === list && !hasId;
+}
+
+/**
+ * 복사한 글에서 주소를 찾아 어느 사이트의 글인지 알려 줍니다.
+ * 결과는 { found: [{ index, url }], error }이고, 쓸 수 있는 주소가 없을 때만 error가 있습니다.
+ */
+export function findPosts(text) {
+  const found = [];
+  let error = "복사한 내용에 주소가 없습니다. 올린 글의 주소를 먼저 복사해 주세요.";
+  for (const raw of text.match(/https?:\/\/\S+/g) ?? []) {
+    if (!URL.canParse(raw)) continue;
+    const url = new URL(raw);
+    const index = SITES.findIndex((site) => host(new URL(site.writeUrl)) === host(url));
+    if (index === -1) {
+      error = "네 사이트의 주소가 아닙니다.";
+    } else if (isNotPost(url, SITES[index])) {
+      error = `${SITES[index].name}의 글쓰기나 목록 주소입니다. 올린 글을 열고 그 주소를 복사해 주세요.`;
+    } else {
+      found.push({ index, url: raw });
+    }
+  }
+  return { found, error: found.length ? null : error };
+}
+
+/** 네 주소가 모두 있을 때만 보낼 메시지를 만듭니다. */
+export function buildMessage(urls) {
+  if (!SITES.every((_, i) => urls[i])) return null;
+  return [MESSAGE_TITLE, ...SITES.map((_, i) => urls[i])].join("\n");
+}

@@ -1,4 +1,13 @@
-import { ATTEND_WAIT_MS, BODY, SITES, TITLE, countdown, koreanDate } from "./post.js";
+import {
+  ATTEND_WAIT_MS,
+  BODY,
+  SITES,
+  TITLE,
+  buildMessage,
+  countdown,
+  findPosts,
+  koreanDate,
+} from "./post.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,6 +44,14 @@ try {
 let timers = {};
 try {
   timers = JSON.parse(read("timers")) ?? {};
+} catch {
+  // 저장된 값이 깨졌으면 새로 시작합니다.
+}
+
+// 오늘 올린 글의 주소를 사이트 순서대로 담습니다. 날짜가 바뀌면 비웁니다.
+let posts = { date: "", urls: [] };
+try {
+  posts = JSON.parse(read("posts")) ?? posts;
 } catch {
   // 저장된 값이 깨졌으면 새로 시작합니다.
 }
@@ -86,6 +103,71 @@ function siteRow(site, index, isOpened, attended) {
   return element("li", {}, open);
 }
 
+function todayUrls() {
+  return posts.date === koreanDate().date ? posts.urls : [];
+}
+
+function savePost(index, url) {
+  const urls = [...todayUrls()];
+  urls[index] = url;
+  posts = { date: koreanDate().date, urls };
+  write("posts", JSON.stringify(posts));
+}
+
+function renderShare({ force = false } = {}) {
+  const urls = todayUrls();
+  SITES.forEach((_, i) => {
+    const input = $(`address-${i}`);
+    // 직접 입력 중인 칸은 건드리지 않습니다.
+    if (!force && input === document.activeElement) return;
+    input.value = urls[i] ?? "";
+    input.removeAttribute("aria-invalid");
+  });
+  const missing = SITES.filter((_, i) => !urls[i]).length;
+  $("copy-message").disabled = missing > 0;
+  $("copy-message").textContent = missing ? `메시지 복사 (주소 ${missing}개 남음)` : "메시지 복사";
+}
+
+function say(text) {
+  $("share-message").textContent = text;
+}
+
+async function pasteAddress() {
+  let text;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    say("붙여넣기가 허용되지 않았습니다. 아래 칸을 길게 눌러 직접 붙여 넣어 주세요.");
+    return;
+  }
+  const { found, error } = findPosts(text);
+  for (const { index, url } of found) savePost(index, url);
+  renderShare({ force: true });
+  say(error ?? `${found.map(({ index }) => SITES[index].name).join(", ")} 주소를 넣었습니다.`);
+}
+
+function typeAddress(index, input) {
+  const { found, error } = findPosts(input.value);
+  const match = found.find((post) => post.index === index);
+  savePost(index, match?.url ?? null);
+  const wrong = input.value.trim() !== "" && !match;
+  input.setAttribute("aria-invalid", wrong);
+  say(wrong ? (error ?? `${SITES[index].name} 주소가 아닙니다.`) : "");
+  renderShare();
+}
+
+async function copyMessage() {
+  const message = buildMessage(todayUrls());
+  // 자정이 지나 주소가 비워졌으면 버튼 상태부터 맞춥니다.
+  if (!message) return renderShare();
+  try {
+    await navigator.clipboard.writeText(message);
+    say("메시지를 복사했습니다. 보낼 곳에 붙여 넣어 주세요.");
+  } catch {
+    say("메시지를 복사하지 못했습니다. 다시 눌러 주세요.");
+  }
+}
+
 // 버튼을 다시 만들지 않고 글자만 바꿔, 세는 동안에도 누를 수 있게 합니다.
 function tick() {
   SITES.forEach((_, index) => {
@@ -114,13 +196,22 @@ function render() {
     ),
   );
   tick();
+  renderShare();
 }
 
 $("title").textContent = TITLE;
 $("body").textContent = BODY;
+SITES.forEach((site, index) => {
+  const id = `address-${index}`;
+  const input = element("input", { id, type: "url", placeholder: "https://", autocomplete: "off" });
+  input.addEventListener("input", () => typeAddress(index, input));
+  $("addresses").append(element("label", { htmlFor: id, textContent: site.name }), input);
+});
 
 $("copy-title").addEventListener("click", () => copy(TITLE, "제목"));
 $("copy-body").addEventListener("click", () => copy(BODY, "내용"));
+$("paste").addEventListener("click", pasteAddress);
+$("copy-message").addEventListener("click", copyMessage);
 // 페이지를 열어 둔 채 날짜가 바뀌어도 오늘 글로 갱신합니다.
 document.addEventListener("visibilitychange", render);
 setInterval(render, 60_000);

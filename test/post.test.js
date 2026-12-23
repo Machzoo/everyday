@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ATTEND_WAIT_MS, SITES, countdown, koreanDate } from "../public/post.js";
+import { ATTEND_WAIT_MS, SITES, buildMessage, countdown, findPosts, koreanDate } from "../public/post.js";
 
 // UTC로는 23일이지만 한국은 이미 24일인 시각
 const now = new Date("2026-12-23T15:30:00Z");
@@ -22,4 +22,44 @@ test("counts down from 1:10 and ends at zero", () => {
   assert.equal(countdown(ATTEND_WAIT_MS, 10_500), "1:00");
   assert.equal(countdown(ATTEND_WAIT_MS, 69_999), "0:01");
   assert.equal(countdown(ATTEND_WAIT_MS, ATTEND_WAIT_MS), null);
+});
+
+const POSTS = [
+  "https://freebene.com/lineage/12345",
+  "https://linfree.net/01/678",
+  "https://uami7.net/bbs/board.php?bo_table=manu5_51&wr_id=90",
+  "https://pageon.xyz/community/promotion/abc",
+];
+
+test("puts each post address in its own site's slot", () => {
+  POSTS.forEach((url, index) => {
+    assert.deepEqual(findPosts(` ${url}\n`), { found: [{ index, url }], error: null });
+  });
+  assert.equal(findPosts(POSTS.join("\n")).found.length, 4);
+  assert.equal(findPosts("https://www.pageon.xyz/community/promotion?id=7").found[0].index, 3);
+});
+
+test("refuses addresses that are not posts", () => {
+  const refused = [
+    ...SITES.flatMap(({ writeUrl, attendUrl }) => [writeUrl, attendUrl ?? writeUrl]),
+    "https://freebene.com/lineage",
+    "https://freebene.com/",
+    "https://linfree.net/01?page=2",
+    "https://uami7.net/bbs/board.php?bo_table=manu5_51",
+    "https://linfree.net/bbs/board.php?bo_table=attendance&wr_id=3",
+    "https://example.com/1",
+    "https://notlinfree.net/01/5",
+    "그냥 글",
+  ];
+  for (const url of refused) {
+    const { found, error } = findPosts(url);
+    assert.deepEqual(found, [], url);
+    assert.ok(error, url);
+  }
+});
+
+test("builds the message only when all four addresses are there", () => {
+  assert.equal(buildMessage(POSTS.slice(0, 3)), null);
+  assert.equal(buildMessage(["a", null, "c", "d"]), null);
+  assert.equal(buildMessage(POSTS), `닉네임 '종료' 홍보이벤트\n${POSTS.join("\n")}`);
 });

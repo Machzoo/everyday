@@ -170,6 +170,50 @@ button,
   font-weight: 600;
 }
 
+#share {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+#share button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0.75rem;
+}
+
+#share label {
+  display: block;
+  margin: 0.9rem 0 0.25rem;
+  font-size: 0.875rem;
+}
+
+#share input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+#share input[aria-invalid="true"] {
+  border-color: light-dark(#b3261e, #f2a29b);
+}
+
+#share-message {
+  min-height: 1.6em;
+  margin-top: 0.75rem;
+  color: var(--muted);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .hint {
   margin-top: 0.35rem;
   color: var(--muted);
