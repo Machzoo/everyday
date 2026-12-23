@@ -1,0 +1,160 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f7f6, #131816);
+  --panel: light-dark(#ffffff, #1c2320);
+  --text: light-dark(#17211d, #e8eeeb);
+  --muted: light-dark(#56645e, #9daca5);
+  --line: light-dark(#d5ddd9, #34403a);
+  --accent: light-dark(#17694a, #7fd3ae);
+  --on-accent: light-dark(#ffffff, #0d2119);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.6rem;
+}
+
+h2 {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+#today {
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+}
+
+#state[data-done="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+#body {
+  white-space: pre-wrap;
+}
+
+#message {
+  min-height: 1.6em;
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+button,
+.button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+details {
+  margin-top: 1.5rem;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+summary {
+  padding: 0.5rem 0;
+  cursor: pointer;
+}
+
+label {
+  display: block;
+  margin: 1rem 0 0.25rem;
+}
+
+input,
+textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+#time-input {
+  width: auto;
+  margin-bottom: 1rem;
+}
+
+.hint {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+details a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

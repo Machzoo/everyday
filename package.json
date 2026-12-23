@@ -1,0 +1,9 @@
+{
+  "name": "everyday",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx serve public",
+    "test": "node --test"
+  }
+}
