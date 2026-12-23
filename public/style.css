@@ -103,6 +103,38 @@ h2 {
   gap: 0.75rem;
 }
 
+#attend {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+#attend li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+#attend li + li {
+  margin-top: 0.6rem;
+}
+
+#attend small {
+  display: block;
+  color: var(--muted);
+}
+
+#sites .timer {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 #sites .empty {
   border-style: dashed;
   background: none;

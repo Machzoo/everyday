@@ -1,4 +1,14 @@
-import { DEFAULTS, calendarUrl, fill, koreanDate, loadSites, saveSites, webUrl } from "./post.js";
+import {
+  ATTEND_WAIT_MS,
+  DEFAULTS,
+  calendarUrl,
+  countdown,
+  fill,
+  koreanDate,
+  loadSites,
+  saveSites,
+  webUrl,
+} from "./post.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,6 +45,13 @@ try {
 } catch {
   // 저장된 값이 깨졌으면 새로 시작합니다.
 }
+// 사이트 번호별 카운트다운이 끝나는 시각. 새로고침해도 이어집니다.
+let timers = {};
+try {
+  timers = JSON.parse(read("timers")) ?? {};
+} catch {
+  // 저장된 값이 깨졌으면 새로 시작합니다.
+}
 
 async function copy(id, name) {
   try {
@@ -57,12 +74,28 @@ function link(url, className, ...children) {
   return element("a", { href: url, className, target: "_blank", rel: "noreferrer" }, ...children);
 }
 
-function siteRow(site, index, isOpened) {
+function attendRow(site, index, isOpened) {
+  const title = element("strong", { textContent: `${site.name} 출석체크` });
+  const text = element("div", {}, title);
+  if (isOpened) text.append(element("small", { textContent: "오늘 열었음" }));
+  const go = link(webUrl(site.attendUrl), "button primary", "이동");
+  go.setAttribute("aria-label", `${site.name} 출석체크로 이동`);
+  go.addEventListener("click", () => {
+    timers[index] = Date.now() + ATTEND_WAIT_MS;
+    write("timers", JSON.stringify(timers));
+    markOpened(`attend-${index}`);
+  });
+  return element("li", {}, text, go);
+}
+
+function siteRow(site, index, isOpened, attended) {
   const row = element("li");
   const url = webUrl(site.writeUrl);
+  const status = element("small");
   if (url) {
-    const open = link(url, "button primary open", site.name);
-    if (isOpened) open.append(element("small", { textContent: "오늘 열었음" }));
+    status.id = `status-${index}`;
+    status.dataset.idle = isOpened ? "오늘 열었음" : attended ? "카운트 끝" : "";
+    const open = link(url, "button primary open", site.name, status);
     // 새 탭이 열리기 전에 제목을 복사해 두어 바로 붙여 넣을 수 있게 합니다.
     open.addEventListener("click", () => {
       copy("title", "제목");
@@ -70,21 +103,26 @@ function siteRow(site, index, isOpened) {
     });
     row.append(open);
   } else {
-    const add = element("button", { className: "open empty" }, site.name);
-    add.append(element("small", { textContent: "주소 넣기" }));
+    status.textContent = "주소 넣기";
+    const add = element("button", { className: "open empty" }, site.name, status);
     add.addEventListener("click", () => {
       $("settings").open = true;
       $(`site-${index}-writeUrl`).focus();
     });
     row.append(add);
   }
-  const attendUrl = webUrl(site.attendUrl);
-  if (attendUrl) {
-    const attend = link(attendUrl, "button", "출첵");
-    attend.setAttribute("aria-label", `${site.name} 출첵 페이지 열기`);
-    row.append(attend);
-  }
   return row;
+}
+
+// 버튼을 다시 만들지 않고 글자만 바꿔, 세는 동안에도 누를 수 있게 합니다.
+function tick() {
+  sites.forEach((_, index) => {
+    const status = $(`status-${index}`);
+    if (!status) return;
+    const left = countdown(timers[index] ?? 0);
+    status.textContent = left ?? status.dataset.idle;
+    status.classList.toggle("timer", left !== null);
+  });
 }
 
 function render() {
@@ -97,8 +135,18 @@ function render() {
   $("body").textContent = fill(settings.body);
   $("state").textContent = `오늘 ${count}/${ready.length}곳 열었음`;
   $("state").dataset.done = ready.length > 0 && count === ready.length;
-  $("sites").replaceChildren(...sites.map((site, i) => siteRow(site, i, today.includes(i))));
+  $("attend").replaceChildren(
+    ...sites.flatMap((site, i) =>
+      webUrl(site.attendUrl) ? [attendRow(site, i, today.includes(`attend-${i}`))] : [],
+    ),
+  );
+  $("sites").replaceChildren(
+    ...sites.map((site, i) =>
+      siteRow(site, i, today.includes(i), today.includes(`attend-${i}`)),
+    ),
+  );
   $("calendar").href = calendarUrl(settings.time, location.origin);
+  tick();
 }
 
 for (const key of Object.keys(DEFAULTS)) {
@@ -111,7 +159,7 @@ for (const key of Object.keys(DEFAULTS)) {
   });
 }
 
-const SITE_FIELDS = { name: "이름", writeUrl: "글쓰기 주소", attendUrl: "출첵 주소 (없으면 비워 두기)" };
+const SITE_FIELDS = { name: "이름", writeUrl: "글쓰기 주소", attendUrl: "출석체크 주소 (없으면 비워 두기)" };
 sites.forEach((site, index) => {
   const group = element("fieldset", {}, element("legend", { textContent: `사이트 ${index + 1}` }));
   for (const [key, label] of Object.entries(SITE_FIELDS)) {
@@ -137,5 +185,6 @@ $("copy-body").addEventListener("click", () => copy("body", "내용"));
 // 페이지를 열어 둔 채 날짜가 바뀌어도 오늘 글로 갱신합니다.
 document.addEventListener("visibilitychange", render);
 setInterval(render, 60_000);
+setInterval(tick, 250);
 
 render();

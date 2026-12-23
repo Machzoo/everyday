@@ -7,13 +7,25 @@ export const DEFAULTS = {
 const site = (name, writeUrl = "", attendUrl = "") => ({ name, writeUrl, attendUrl });
 
 export const DEFAULT_SITES = [
-  site("freebene", "https://freebene.com/lineage/write"),
-  site("사이트 2"),
-  site("사이트 3"),
-  site("사이트 4"),
-  site("사이트 5"),
-  site("사이트 6"),
+  site("프리베네", "https://freebene.com/lineage/write"),
+  site(
+    "린프리",
+    "https://linfree.net/01/write?sca=",
+    "https://linfree.net/bbs/board.php?bo_table=attendance",
+  ),
+  site("우아미", "https://uami7.net/bbs/write.php?bo_table=manu5_51"),
+  site("서버픽", "https://www.pageon.xyz/community/promotion"),
 ];
+
+/** 출석체크 페이지를 연 뒤 그 사이트 칸에서 세는 시간 */
+export const ATTEND_WAIT_MS = 70_000;
+
+/** 남은 시간을 1:10 형식으로. 끝났으면 null */
+export function countdown(endsAt, now = Date.now()) {
+  const seconds = Math.ceil((endsAt - now) / 1000);
+  if (seconds <= 0) return null;
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 /** 저장된 값이 있으면 쓰고, 비어 있는 항목은 기본값으로 채웁니다. */
 export function loadSites(json) {

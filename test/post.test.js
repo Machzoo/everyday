@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { calendarUrl, fill, loadSites, saveSites, webUrl } from "../public/post.js";
+import { ATTEND_WAIT_MS, calendarUrl, countdown, fill, loadSites, saveSites, webUrl } from "../public/post.js";
 
 // UTC로는 23일이지만 한국은 이미 24일인 시각
 const now = new Date("2026-12-23T15:30:00Z");
@@ -23,7 +23,7 @@ test("only links to web addresses", () => {
 });
 
 test("keeps default sites for missing, empty or broken saved values", () => {
-  assert.equal(loadSites(null).length, 6);
+  assert.equal(loadSites(null).length, 4);
   assert.deepEqual(loadSites("{broken"), loadSites(null));
   const sites = loadSites(JSON.stringify([{ writeUrl: "" }, { name: "둘째" }]));
   assert.equal(sites[0].writeUrl, "https://freebene.com/lineage/write");
@@ -33,6 +33,13 @@ test("keeps default sites for missing, empty or broken saved values", () => {
 test("saves only what differs from the defaults", () => {
   const sites = loadSites(null);
   sites[2].writeUrl = "https://example.com/w";
-  assert.equal(saveSites(sites), '[{},{},{"writeUrl":"https://example.com/w"},{},{},{}]');
+  assert.equal(saveSites(sites), '[{},{},{"writeUrl":"https://example.com/w"},{}]');
   assert.deepEqual(loadSites(saveSites(sites)), sites);
+});
+
+test("counts down from 1:10 and ends at zero", () => {
+  assert.equal(countdown(ATTEND_WAIT_MS, 0), "1:10");
+  assert.equal(countdown(ATTEND_WAIT_MS, 10_500), "1:00");
+  assert.equal(countdown(ATTEND_WAIT_MS, 69_999), "0:01");
+  assert.equal(countdown(ATTEND_WAIT_MS, ATTEND_WAIT_MS), null);
 });
