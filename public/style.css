@@ -69,8 +69,15 @@ h2 {
   border-top: 1px solid var(--line);
 }
 
+#title,
 #body {
   white-space: pre-wrap;
+}
+
+/* 본문이 길어도 사이트 버튼이 화면 가까이에 있도록 안에서 스크롤합니다. */
+#body {
+  max-height: 9.6rem;
+  overflow-y: auto;
 }
 
 #message {
@@ -80,11 +87,77 @@ h2 {
   color: var(--muted);
 }
 
-.actions {
+.field + #message + h2 {
+  margin-top: 1rem;
+}
+
+#sites {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#sites li {
   display: flex;
-  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+#sites .open {
+  flex: 1;
+  justify-content: space-between;
   gap: 0.75rem;
-  margin: 0.75rem 0;
+}
+
+#attend {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+#attend li {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+#attend li + li {
+  margin-top: 0.6rem;
+}
+
+#attend small {
+  display: block;
+  color: var(--muted);
+}
+
+#sites .timer {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+#sites .empty {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+
+#sites small {
+  flex-shrink: 0;
+  font-weight: 400;
+}
+
+fieldset {
+  margin: 1.5rem 0 0;
+  padding: 0 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 
 button,
@@ -103,7 +176,7 @@ button,
   cursor: pointer;
 }
 
-.button {
+.primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
@@ -112,10 +185,6 @@ button,
 
 details {
   margin-top: 1.5rem;
-}
-
-[hidden] {
-  display: none !important;
 }
 
 summary {
