@@ -1,15 +1,4 @@
-import {
-  ATTEND_WAIT_MS,
-  BODY,
-  DEFAULT_TIME,
-  TITLE,
-  calendarUrl,
-  countdown,
-  koreanDate,
-  loadSites,
-  saveSites,
-  webUrl,
-} from "./post.js";
+import { ATTEND_WAIT_MS, BODY, SITES, TITLE, countdown, koreanDate } from "./post.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,8 +24,6 @@ function element(tag, props = {}, ...children) {
   return node;
 }
 
-let time = read("time") ?? DEFAULT_TIME;
-const sites = loadSites(read("sites"));
 // 오늘 연 사이트 번호. 날짜가 바뀌면 비웁니다.
 let opened = { date: "", sites: [] };
 try {
@@ -77,7 +64,7 @@ function attendRow(site, index, isOpened) {
   const title = element("strong", { textContent: `${site.name} 출석체크` });
   const text = element("div", {}, title);
   if (isOpened) text.append(element("small", { textContent: "오늘 열었음" }));
-  const go = link(webUrl(site.attendUrl), "button primary", "이동");
+  const go = link(site.attendUrl, "button primary", "이동");
   go.setAttribute("aria-label", `${site.name} 출석체크로 이동`);
   go.addEventListener("click", () => {
     timers[index] = Date.now() + ATTEND_WAIT_MS;
@@ -88,36 +75,21 @@ function attendRow(site, index, isOpened) {
 }
 
 function siteRow(site, index, isOpened, attended) {
-  const row = element("li");
-  const url = webUrl(site.writeUrl);
-  const status = element("small");
-  if (url) {
-    status.id = `status-${index}`;
-    status.dataset.idle = isOpened ? "오늘 열었음" : attended ? "카운트 끝" : "";
-    const open = link(url, "button primary open", site.name, status);
-    // 새 탭이 열리기 전에 제목을 복사해 두어 바로 붙여 넣을 수 있게 합니다.
-    open.addEventListener("click", () => {
-      copy(TITLE, "제목");
-      markOpened(index);
-    });
-    row.append(open);
-  } else {
-    status.textContent = "주소 넣기";
-    const add = element("button", { className: "open empty" }, site.name, status);
-    add.addEventListener("click", () => {
-      $("settings").open = true;
-      $(`site-${index}-writeUrl`).focus();
-    });
-    row.append(add);
-  }
-  return row;
+  const status = element("small", { id: `status-${index}` });
+  status.dataset.idle = isOpened ? "오늘 열었음" : attended ? "카운트 끝" : "";
+  const open = link(site.writeUrl, "button primary open", site.name, status);
+  // 새 탭이 열리기 전에 제목을 복사해 두어 바로 붙여 넣을 수 있게 합니다.
+  open.addEventListener("click", () => {
+    copy(TITLE, "제목");
+    markOpened(index);
+  });
+  return element("li", {}, open);
 }
 
 // 버튼을 다시 만들지 않고 글자만 바꿔, 세는 동안에도 누를 수 있게 합니다.
 function tick() {
-  sites.forEach((_, index) => {
+  SITES.forEach((_, index) => {
     const status = $(`status-${index}`);
-    if (!status) return;
     const left = countdown(timers[index] ?? 0);
     status.textContent = left ?? status.dataset.idle;
     status.classList.toggle("timer", left !== null);
@@ -127,54 +99,25 @@ function tick() {
 function render() {
   const { date, weekday } = koreanDate();
   const today = opened.date === date ? opened.sites : [];
-  const ready = sites.flatMap((site, i) => (webUrl(site.writeUrl) ? [i] : []));
-  const count = ready.filter((i) => today.includes(i)).length;
+  const count = SITES.filter((_, i) => today.includes(i)).length;
   $("today").textContent = `${date} ${weekday}`;
-  $("state").textContent = `오늘 ${count}/${ready.length}곳 열었음`;
-  $("state").dataset.done = ready.length > 0 && count === ready.length;
+  $("state").textContent = `오늘 ${count}/${SITES.length}곳 열었음`;
+  $("state").dataset.done = count === SITES.length;
   $("attend").replaceChildren(
-    ...sites.flatMap((site, i) =>
-      webUrl(site.attendUrl) ? [attendRow(site, i, today.includes(`attend-${i}`))] : [],
+    ...SITES.flatMap((site, i) =>
+      site.attendUrl ? [attendRow(site, i, today.includes(`attend-${i}`))] : [],
     ),
   );
   $("sites").replaceChildren(
-    ...sites.map((site, i) =>
+    ...SITES.map((site, i) =>
       siteRow(site, i, today.includes(i), today.includes(`attend-${i}`)),
     ),
   );
-  $("calendar").href = calendarUrl(time, location.origin);
   tick();
 }
 
 $("title").textContent = TITLE;
 $("body").textContent = BODY;
-$("time-input").value = time;
-$("time-input").addEventListener("input", (event) => {
-  time = event.target.value || DEFAULT_TIME;
-  write("time", time);
-  render();
-});
-
-const SITE_FIELDS = { name: "이름", writeUrl: "글쓰기 주소", attendUrl: "출석체크 주소 (없으면 비워 두기)" };
-sites.forEach((site, index) => {
-  const group = element("fieldset", {}, element("legend", { textContent: `사이트 ${index + 1}` }));
-  for (const [key, label] of Object.entries(SITE_FIELDS)) {
-    const id = `site-${index}-${key}`;
-    const input = element("input", {
-      id,
-      value: site[key],
-      type: key === "name" ? "text" : "url",
-      placeholder: key === "name" ? "" : "https://",
-    });
-    input.addEventListener("input", () => {
-      site[key] = input.value;
-      write("sites", saveSites(sites));
-      render();
-    });
-    group.append(element("label", { htmlFor: id, textContent: label }), input);
-  }
-  $("site-settings").append(group);
-});
 
 $("copy-title").addEventListener("click", () => copy(TITLE, "제목"));
 $("copy-body").addEventListener("click", () => copy(BODY, "내용"));

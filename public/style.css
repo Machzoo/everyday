@@ -142,22 +142,9 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
-#sites .empty {
-  border-style: dashed;
-  background: none;
-  color: var(--muted);
-}
-
 #sites small {
   flex-shrink: 0;
   font-weight: 400;
-}
-
-fieldset {
-  margin: 1.5rem 0 0;
-  padding: 0 1rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
 }
 
 button,
@@ -183,44 +170,10 @@ button,
   font-weight: 600;
 }
 
-details {
-  margin-top: 1.5rem;
-}
-
-summary {
-  padding: 0.5rem 0;
-  cursor: pointer;
-}
-
-label {
-  display: block;
-  margin: 1rem 0 0.25rem;
-}
-
-input,
-textarea {
-  width: 100%;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  color: inherit;
-  font: inherit;
-}
-
-#time-input {
-  width: auto;
-  margin-bottom: 1rem;
-}
-
 .hint {
   margin-top: 0.35rem;
   color: var(--muted);
   font-size: 0.875rem;
-}
-
-details a {
-  color: var(--accent);
 }
 
 :focus-visible {

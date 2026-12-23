@@ -39,11 +39,9 @@ export const BODY = `♥ 에코서버는 2.7 반하자 반놀자 3주 운영합�
 
 ♥   서버주소 ecoserver2.net   ♥`;
 
-export const DEFAULT_TIME = "09:00";
+const site = (name, writeUrl, attendUrl = null) => ({ name, writeUrl, attendUrl });
 
-const site = (name, writeUrl = "", attendUrl = "") => ({ name, writeUrl, attendUrl });
-
-export const DEFAULT_SITES = [
+export const SITES = [
   site("프리베네", "https://freebene.com/lineage/write"),
   site(
     "린프리",
@@ -64,21 +62,6 @@ export function countdown(endsAt, now = Date.now()) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-/** 저장된 값이 있으면 쓰고, 비어 있는 항목은 기본값으로 채웁니다. */
-export function loadSites(json) {
-  let saved = [];
-  try {
-    saved = JSON.parse(json) ?? [];
-  } catch {
-    // 저장된 값이 깨졌으면 기본값을 씁니다.
-  }
-  return DEFAULT_SITES.map((defaults, i) =>
-    Object.fromEntries(
-      Object.entries(defaults).map(([key, value]) => [key, saved[i]?.[key] || value]),
-    ),
-  );
-}
-
 /** 한국 시간 기준 날짜와 요일 */
 export function koreanDate(now = new Date()) {
   const parts = Object.fromEntries(
@@ -96,41 +79,4 @@ export function koreanDate(now = new Date()) {
     date: `${parts.year}-${parts.month}-${parts.day}`,
     weekday: parts.weekday,
   };
-}
-
-/** 기본값과 다른 항목만 저장해, 나중에 바뀐 기본값이 반영되게 합니다. */
-export function saveSites(sites) {
-  return JSON.stringify(
-    sites.map((current, i) =>
-      Object.fromEntries(
-        Object.entries(current).filter(([key, value]) => value !== DEFAULT_SITES[i][key]),
-      ),
-    ),
-  );
-}
-
-/** 웹 주소이면 그대로, 아니면 null */
-export function webUrl(value) {
-  try {
-    const url = new URL(value.trim());
-    return ["https:", "http:"].includes(url.protocol) ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-/** 매일 반복 알림을 추가하는 Google 캘린더 주소 */
-export function calendarUrl(time, pageUrl, now = new Date()) {
-  const day = koreanDate(now).date.replaceAll("-", "");
-  const start = `${day}T${time.replace(":", "")}00`;
-  const url = new URL("https://calendar.google.com/calendar/render");
-  url.search = new URLSearchParams({
-    action: "TEMPLATE",
-    text: "출석 글 올리기",
-    details: pageUrl,
-    dates: `${start}/${start}`,
-    ctz: "Asia/Seoul",
-    recur: "RRULE:FREQ=DAILY",
-  });
-  return url.href;
 }
