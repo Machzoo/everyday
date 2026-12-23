@@ -80,11 +80,45 @@ h2 {
   color: var(--muted);
 }
 
-.actions {
+.field + #message + h2 {
+  margin-top: 1rem;
+}
+
+#sites {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#sites li {
   display: flex;
-  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+#sites .open {
+  flex: 1;
+  justify-content: space-between;
   gap: 0.75rem;
-  margin: 0.75rem 0;
+}
+
+#sites .empty {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+
+#sites small {
+  flex-shrink: 0;
+  font-weight: 400;
+}
+
+fieldset {
+  margin: 1.5rem 0 0;
+  padding: 0 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
 }
 
 button,
@@ -103,7 +137,7 @@ button,
   cursor: pointer;
 }
 
-.button {
+.primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
@@ -112,10 +146,6 @@ button,
 
 details {
   margin-top: 1.5rem;
-}
-
-[hidden] {
-  display: none !important;
 }
 
 summary {

@@ -2,9 +2,33 @@ export const DEFAULTS = {
   title: "{date} 출석합니다",
   body: "{date} {weekday} 출석체크합니다.",
   time: "09:00",
-  writeUrl: "https://freebene.com/lineage/write",
-  attendUrl: "",
 };
+
+const site = (name, writeUrl = "", attendUrl = "") => ({ name, writeUrl, attendUrl });
+
+export const DEFAULT_SITES = [
+  site("freebene", "https://freebene.com/lineage/write"),
+  site("사이트 2"),
+  site("사이트 3"),
+  site("사이트 4"),
+  site("사이트 5"),
+  site("사이트 6"),
+];
+
+/** 저장된 값이 있으면 쓰고, 비어 있는 항목은 기본값으로 채웁니다. */
+export function loadSites(json) {
+  let saved = [];
+  try {
+    saved = JSON.parse(json) ?? [];
+  } catch {
+    // 저장된 값이 깨졌으면 기본값을 씁니다.
+  }
+  return DEFAULT_SITES.map((defaults, i) =>
+    Object.fromEntries(
+      Object.entries(defaults).map(([key, value]) => [key, saved[i]?.[key] || value]),
+    ),
+  );
+}
 
 /** 한국 시간 기준 날짜와 요일 */
 export function koreanDate(now = new Date()) {
@@ -28,6 +52,17 @@ export function koreanDate(now = new Date()) {
 export function fill(template, now = new Date()) {
   const { date, weekday } = koreanDate(now);
   return template.replaceAll("{date}", date).replaceAll("{weekday}", weekday);
+}
+
+/** 기본값과 다른 항목만 저장해, 나중에 바뀐 기본값이 반영되게 합니다. */
+export function saveSites(sites) {
+  return JSON.stringify(
+    sites.map((current, i) =>
+      Object.fromEntries(
+        Object.entries(current).filter(([key, value]) => value !== DEFAULT_SITES[i][key]),
+      ),
+    ),
+  );
 }
 
 /** 웹 주소이면 그대로, 아니면 null */

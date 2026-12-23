@@ -1,4 +1,4 @@
-import { DEFAULTS, calendarUrl, fill, koreanDate, webUrl } from "./post.js";
+import { DEFAULTS, calendarUrl, fill, koreanDate, loadSites, saveSites, webUrl } from "./post.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,29 +18,22 @@ function write(key, value) {
   }
 }
 
+function element(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
 const settings = Object.fromEntries(
   Object.entries(DEFAULTS).map(([key, value]) => [key, read(key) ?? value]),
 );
-
-function setLink(id, value) {
-  const url = webUrl(value);
-  $(id).hidden = url === null;
-  if (url) $(id).href = url;
-}
-
-function render() {
-  const { date, weekday } = koreanDate();
-  const done = read("doneOn") === date;
-  $("today").textContent = `${date} ${weekday}`;
-  $("title").textContent = fill(settings.title);
-  $("body").textContent = fill(settings.body);
-  $("state").textContent = done ? "오늘 출석 완료" : "오늘 출석 전";
-  $("state").dataset.done = done;
-  $("done").textContent = done ? "완료 취소" : "올렸어요";
-  setLink("open", settings.writeUrl);
-  setLink("attend", settings.attendUrl);
-  $("attend-missing").hidden = webUrl(settings.attendUrl) !== null;
-  $("calendar").href = calendarUrl(settings.time, location.origin);
+const sites = loadSites(read("sites"));
+// 오늘 연 사이트 번호. 날짜가 바뀌면 비웁니다.
+let opened = { date: "", sites: [] };
+try {
+  opened = JSON.parse(read("opened")) ?? opened;
+} catch {
+  // 저장된 값이 깨졌으면 새로 시작합니다.
 }
 
 async function copy(id, name) {
@@ -50,6 +43,62 @@ async function copy(id, name) {
   } catch {
     $("message").textContent = `복사하지 못했습니다. ${name}을 길게 눌러 직접 복사해 주세요.`;
   }
+}
+
+function markOpened(index) {
+  const { date } = koreanDate();
+  const before = opened.date === date ? opened.sites : [];
+  opened = { date, sites: [...new Set([...before, index])] };
+  write("opened", JSON.stringify(opened));
+  render();
+}
+
+function link(url, className, ...children) {
+  return element("a", { href: url, className, target: "_blank", rel: "noreferrer" }, ...children);
+}
+
+function siteRow(site, index, isOpened) {
+  const row = element("li");
+  const url = webUrl(site.writeUrl);
+  if (url) {
+    const open = link(url, "button primary open", site.name);
+    if (isOpened) open.append(element("small", { textContent: "오늘 열었음" }));
+    // 새 탭이 열리기 전에 제목을 복사해 두어 바로 붙여 넣을 수 있게 합니다.
+    open.addEventListener("click", () => {
+      copy("title", "제목");
+      markOpened(index);
+    });
+    row.append(open);
+  } else {
+    const add = element("button", { className: "open empty" }, site.name);
+    add.append(element("small", { textContent: "주소 넣기" }));
+    add.addEventListener("click", () => {
+      $("settings").open = true;
+      $(`site-${index}-writeUrl`).focus();
+    });
+    row.append(add);
+  }
+  const attendUrl = webUrl(site.attendUrl);
+  if (attendUrl) {
+    const attend = link(attendUrl, "button", "출첵");
+    attend.setAttribute("aria-label", `${site.name} 출첵 페이지 열기`);
+    row.append(attend);
+  }
+  return row;
+}
+
+function render() {
+  const { date, weekday } = koreanDate();
+  const today = opened.date === date ? opened.sites : [];
+  const ready = sites.flatMap((site, i) => (webUrl(site.writeUrl) ? [i] : []));
+  const count = ready.filter((i) => today.includes(i)).length;
+  $("today").textContent = `${date} ${weekday}`;
+  $("title").textContent = fill(settings.title);
+  $("body").textContent = fill(settings.body);
+  $("state").textContent = `오늘 ${count}/${ready.length}곳 열었음`;
+  $("state").dataset.done = ready.length > 0 && count === ready.length;
+  $("sites").replaceChildren(...sites.map((site, i) => siteRow(site, i, today.includes(i))));
+  $("calendar").href = calendarUrl(settings.time, location.origin);
 }
 
 for (const key of Object.keys(DEFAULTS)) {
@@ -62,15 +111,29 @@ for (const key of Object.keys(DEFAULTS)) {
   });
 }
 
-// 새 탭이 열리기 전에 제목을 복사해 두어 바로 붙여 넣을 수 있게 합니다.
-$("open").addEventListener("click", () => copy("title", "제목"));
+const SITE_FIELDS = { name: "이름", writeUrl: "글쓰기 주소", attendUrl: "출첵 주소 (없으면 비워 두기)" };
+sites.forEach((site, index) => {
+  const group = element("fieldset", {}, element("legend", { textContent: `사이트 ${index + 1}` }));
+  for (const [key, label] of Object.entries(SITE_FIELDS)) {
+    const id = `site-${index}-${key}`;
+    const input = element("input", {
+      id,
+      value: site[key],
+      type: key === "name" ? "text" : "url",
+      placeholder: key === "name" ? "" : "https://",
+    });
+    input.addEventListener("input", () => {
+      site[key] = input.value;
+      write("sites", saveSites(sites));
+      render();
+    });
+    group.append(element("label", { htmlFor: id, textContent: label }), input);
+  }
+  $("site-settings").append(group);
+});
+
 $("copy-title").addEventListener("click", () => copy("title", "제목"));
 $("copy-body").addEventListener("click", () => copy("body", "내용"));
-$("done").addEventListener("click", () => {
-  const { date } = koreanDate();
-  write("doneOn", read("doneOn") === date ? "" : date);
-  render();
-});
 // 페이지를 열어 둔 채 날짜가 바뀌어도 오늘 글로 갱신합니다.
 document.addEventListener("visibilitychange", render);
 setInterval(render, 60_000);
