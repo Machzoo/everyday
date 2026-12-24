@@ -12,24 +12,27 @@
   </head>
   <body>
     <main id="alarm">
-      <a class="back" href="./">메인으로</a>
-      <h1>알람</h1>
+      <div id="top">
+        <h1>알람</h1>
+        <a class="back" href="./">메인으로</a>
+      </div>
 
       <div id="columns">
         <div id="settings">
-          <section id="power" data-on="false">
-            <div>
-              <strong id="power-state" role="status">알람 꺼짐</strong>
-              <p id="upcoming"></p>
-            </div>
-            <button id="power-button" class="primary">알람 켜기</button>
-          </section>
+          <div id="status">
+            <section id="power" data-on="false">
+              <div>
+                <strong id="power-state" role="status">알람 꺼짐</strong>
+                <p id="upcoming"></p>
+              </div>
+              <button id="power-button" class="primary">알람 켜기</button>
+            </section>
+            <section id="ringing" role="alert" hidden>
+              <strong id="ringing-text"></strong>
+              <button id="ringing-close">확인</button>
+            </section>
+          </div>
           <p class="hint">이 탭을 열어 둔 동안만 울려요. 다른 탭이나 게임을 보고 있어도 괜찮아요. 페이지를 새로 열면 다시 켜 주세요.</p>
-
-          <section id="ringing" role="alert" hidden>
-            <strong id="ringing-text"></strong>
-            <button id="ringing-close">확인</button>
-          </section>
 
           <section aria-labelledby="events-title">
             <h2 id="events-title">이벤트</h2>
@@ -37,7 +40,7 @@
             <p class="hint">한 이벤트에 여러 개를 추가할 수 있어요. 0분은 시작할 때 울리고, 알람을 누르면 지워져요.</p>
           </section>
 
-          <section aria-labelledby="sound-title">
+          <section id="sound" aria-labelledby="sound-title">
             <h2 id="sound-title">알람 소리</h2>
             <p id="sound-name">기본 소리</p>
             <label id="volume-row">

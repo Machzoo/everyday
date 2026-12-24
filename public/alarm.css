@@ -10,8 +10,18 @@
   margin-top: 1rem;
 }
 
-#settings section + section,
-#settings .hint + section {
+#top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#status {
+  display: grid;
+  gap: 0.75rem;
+}
+
+#settings > section {
   margin-top: 1.25rem;
 }
 
@@ -37,9 +47,8 @@
   font-weight: 700;
 }
 
-/* 24시간이 한 화면에 들어오도록 한 시간의 높이를 화면에 맞춥니다. */
 #track {
-  --hour: clamp(1.75rem, calc((100vh - 11rem) / 24), 3rem);
+  --hour: 1.75rem;
   --axis: 3.5rem;
   --zone: 7rem;
   position: relative;
@@ -307,5 +316,114 @@
   .block {
     padding-inline: 0.15rem;
     letter-spacing: -0.03em;
+  }
+}
+
+/* PC에서는 1600x900 화면(브라우저 안쪽 높이 약 720px)에 스크롤 없이 다 들어오게 합니다. */
+@media (min-width: 60rem) {
+  #alarm {
+    padding-block: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  #alarm h1 {
+    font-size: 1.15rem;
+  }
+
+  #alarm .back {
+    padding: 0.25rem 0;
+  }
+
+  #columns {
+    gap: 1.5rem;
+    margin-top: 0.25rem;
+  }
+
+  #alarm h2 {
+    font-size: 0.9375rem;
+  }
+
+  #track {
+    --hour: clamp(1.55rem, calc((100vh - 5.5rem) / 24), 2.75rem);
+    margin-top: 0.25rem;
+    line-height: 1.1;
+  }
+
+  /* 알람이 울려도 아래 내용이 밀리지 않게 옆에 나옵니다. */
+  #status {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  #power,
+  #ringing {
+    min-height: 4.25rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  #power-state {
+    font-size: 1.05rem;
+  }
+
+  #settings > section {
+    margin-top: 0.75rem;
+  }
+
+  #settings .hint {
+    font-size: 0.8125rem;
+  }
+
+  #settings button,
+  #events input[type="number"] {
+    min-height: 32px;
+    padding-block: 0;
+  }
+
+  #events {
+    margin-top: 0.25rem;
+  }
+
+  #events .check {
+    min-height: 40px;
+  }
+
+  #events .before {
+    padding-block: 0.2rem;
+  }
+
+  #events small {
+    display: inline;
+    margin-left: 0.6rem;
+  }
+
+  #sound {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    align-items: center;
+  }
+
+  #sound h2,
+  #sound-message {
+    width: 100%;
+  }
+
+  #sound-name,
+  #sound-buttons,
+  #sound-message {
+    margin-top: 0;
+  }
+
+  #sound-name {
+    max-width: 14rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #volume-row {
+    flex: 1;
+    min-height: 32px;
   }
 }
