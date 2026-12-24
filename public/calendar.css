@@ -1,0 +1,145 @@
+#calendar {
+  max-width: 72rem;
+}
+
+header a {
+  color: var(--accent);
+}
+
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+#days {
+  display: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  text-align: center;
+}
+
+td {
+  vertical-align: top;
+}
+
+thead small {
+  display: block;
+  font-weight: 400;
+}
+
+th:first-child {
+  width: 4.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+thead th.now {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+td.now {
+  background: light-dark(#e6f3ec, #22332b);
+}
+
+.battle td {
+  padding: 0.15rem;
+  vertical-align: middle;
+  background: light-dark(#e3e8e6, #2c3632);
+  font-size: 0.875rem;
+}
+
+.event {
+  padding: 0.3rem 0.2rem;
+  border-radius: 5px;
+  color: #17211d;
+  line-height: 1.35;
+}
+
+.event + .event {
+  margin-top: 0.3rem;
+}
+
+.event strong,
+.event span {
+  display: block;
+}
+
+.event span {
+  font-size: 0.8125rem;
+}
+
+/* 던전 세 가지는 받은 시간표의 색을 따릅니다. */
+.island {
+  background: #8fbf62;
+}
+
+.thebes {
+  background: #ffe838;
+}
+
+.demon {
+  background: #cf94ee;
+}
+
+.siege {
+  background: #ff9c94;
+}
+
+.pumpkin {
+  background: #ffb35c;
+}
+
+.sock {
+  background: #8cc8f2;
+}
+
+@media (max-width: 60rem) {
+  #days {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.3rem;
+    margin-bottom: 1rem;
+  }
+
+  #days button {
+    justify-content: center;
+    padding: 0;
+  }
+
+  #days .now {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  #days [aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .event {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .event span {
+    font-size: 1rem;
+  }
+}
