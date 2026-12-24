@@ -228,7 +228,8 @@ button,
   font-size: 0.875rem;
 }
 
-#share input {
+#share input,
+#share textarea {
   width: 100%;
   min-height: 44px;
   padding: 0 0.75rem;
@@ -237,6 +238,12 @@ button,
   background: var(--panel);
   color: inherit;
   font: inherit;
+}
+
+#share textarea {
+  display: block;
+  padding-block: 0.6rem;
+  resize: vertical;
 }
 
 #share input[aria-invalid="true"] {

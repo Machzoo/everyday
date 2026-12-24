@@ -271,7 +271,7 @@ SITES.forEach((site, index) => {
   $("addresses").append(element("label", { htmlFor: id, textContent: site.name }), input);
 });
 
-// 첫 줄은 날짜가 바뀌어도 그대로 둡니다.
+// 같이 복사할 문구는 날짜가 바뀌어도 그대로 둡니다.
 $("message-title").addEventListener("input", (event) => {
   write("messageTitle", event.target.value);
 });
