@@ -4,11 +4,13 @@ import {
   LAST_DAY,
   LAST_WEEK,
   OPEN_DATE,
+  clock,
   dateOf,
   dayNumber,
   daysIn,
   eventsOn,
-  rows,
+  nearHours,
+  visibleOn,
   weekdayOf,
 } from "../public/schedule.js";
 
@@ -48,14 +50,40 @@ test("lists every event on its own day", () => {
   ]);
 });
 
-test("shows the battle zone eight times and drops no event", () => {
+const see = (day, hours) => {
+  const { battles, events } = visibleOn(day, hours);
+  return [...battles.map((b) => b.time), ...events.map((e) => `${e.name} ${e.side}`)];
+};
+
+test("shows every event and battle zone over the full day", () => {
   for (let day = 1; day <= LAST_DAY; day++) {
-    const table = rows([day]);
-    assert.equal(table.filter((row) => row.battle).length, 8);
-    // 배틀존 줄은 요일 칸이 없으므로 같은 시각에 다른 이벤트가 있으면 안 보입니다.
-    const visible = table.filter((row) => !row.battle).flatMap((row) => row.cells.flat());
-    assert.equal(visible.length, eventsOn(day).length);
+    const { battles, events } = visibleOn(day, { from: 0, to: 24 });
+    assert.equal(battles.length, 8);
+    assert.equal(events.length, eventsOn(day).length);
+    for (const e of events) {
+      const overlapping = events.filter((o) => o !== e && o.at < e.until && o.until > e.at);
+      assert.ok(overlapping.length <= 1);
+      assert.equal(overlapping.length === 0, e.side === "full");
+      for (const o of overlapping) assert.notEqual(o.side, e.side);
+    }
   }
+});
+
+test("follows the Korean clock from one hour before to two hours after", () => {
+  assert.equal(clock(Date.parse("2026-12-24T10:05:59+09:00")), 605);
+  assert.equal(clock(Date.parse("2026-12-24T00:30:00+09:00")), 30);
+  assert.deepEqual(nearHours(605), { from: 9, to: 13 });
+  assert.deepEqual(see(6, nearHours(605)), ["11:30", "할로윈 호박 full"]);
+  assert.deepEqual(see(6, nearHours(14 * 60)), ["13:30", "할로윈 호박 left", "잊혀진섬 right"]);
+});
+
+test("reaches into the next and previous day around midnight", () => {
+  // 5일차 화요일 밤 23시대: 수요일 0시 할로윈 호박까지
+  assert.deepEqual(see(5, nearHours(23 * 60)), ["23:30", "01:30", "테베라스 full", "할로윈 호박 full"]);
+  // 11일차 월요일 0시대: 일요일 23시 양말 이벤트부터
+  assert.deepEqual(see(11, nearHours(10)), ["23:30", "01:30", "양말 이벤트 full", "테베라스 full"]);
+  // 시간표가 없는 20일차는 비워 둡니다.
+  assert.deepEqual(see(19, { from: 24, to: 26 }), []);
 });
 
 test("counts days from the opening date, which is a Friday", () => {

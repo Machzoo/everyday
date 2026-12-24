@@ -70,6 +70,7 @@ export function dateOf(day, openDate = OPEN_DATE) {
 
 export function eventsOn(day) {
   const name = DUNGEONS[day - 1];
+  if (!name) return [];
   // 1일차는 오픈하는 날이라 밤 던전만 있습니다.
   const times = day === 1 ? DUNGEON_TIMES.slice(-1) : DUNGEON_TIMES;
   return [
@@ -78,13 +79,42 @@ export function eventsOn(day) {
   ];
 }
 
-// 시작 시각마다 한 줄. 배틀존은 매일 같으므로 요일을 나누지 않습니다.
-export function rows(days) {
-  const events = days.map(eventsOn);
-  const times = new Set([...BATTLE_TIMES, ...events.flat().map(({ start }) => start)]);
-  return [...times].sort().map((time) => ({
-    time,
-    battle: BATTLE_TIMES.includes(time),
-    cells: events.map((list) => list.filter(({ start }) => start === time)),
-  }));
+const DAY_MINUTES = 1440;
+const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
+// 한국 시각으로 자정부터 지난 분.
+export const clock = (now = Date.now()) => (Math.floor(now / 60_000) + 9 * 60) % DAY_MINUTES;
+
+// 지금 시각의 1시간 전부터 2시간 뒤까지, 시간 칸 네 개.
+// 자정 근처에서는 -1시(전날 23시)나 24시(다음날 0시)가 들어갑니다.
+export function nearHours(minute) {
+  const hour = Math.floor(minute / 60);
+  return { from: hour - 1, to: hour + 3 };
+}
+
+// 그날 칸에서 from시부터 to시 사이에 보이는 것. at과 until은 그날 0시부터의 분입니다.
+export function visibleOn(day, { from, to }) {
+  const battles = [];
+  const events = [];
+  for (const shift of [-1, 0, 1]) {
+    if (!DUNGEONS[day + shift - 1]) continue;
+    const base = shift * DAY_MINUTES;
+    battles.push(...BATTLE_TIMES.map((time) => ({ time, at: base + minutes(time) })));
+    for (const event of eventsOn(day + shift)) {
+      const at = base + minutes(event.start);
+      const until = base + (minutes(event.end) || DAY_MINUTES);
+      events.push({ ...event, at, until });
+    }
+  }
+  return {
+    battles: battles.filter(({ at }) => at >= from * 60 && at < to * 60),
+    events: events
+      .filter(({ at, until }) => until > from * 60 && at < to * 60)
+      .sort((a, b) => a.at - b.at)
+      // 겹치는 이벤트는 둘까지이므로 먼저 나온 것을 왼쪽, 나중 것을 오른쪽 반에 둡니다.
+      .map((event, i, all) => {
+        const other = all.findIndex((e, j) => j !== i && e.at < event.until && e.until > event.at);
+        return { ...event, side: other === -1 ? "full" : i < other ? "left" : "right" };
+      }),
+  };
 }
