@@ -129,8 +129,9 @@ export function nextSite(urls, timers, now = Date.now()) {
   return left.find((i) => !countdown(timers[i] ?? 0, now)) ?? left[0] ?? -1;
 }
 
-/** 네 주소가 모두 있을 때만 보낼 메시지를 만듭니다. */
-export function buildMessage(urls) {
+/** 네 주소가 모두 있을 때만 보낼 메시지를 만듭니다. 첫 줄이 비어 있으면 주소만 넣습니다. */
+export function buildMessage(urls, title = MESSAGE_TITLE) {
   if (!SITES.every((_, i) => urls[i])) return null;
-  return [MESSAGE_TITLE, ...SITES.map((_, i) => urls[i])].join("\n");
+  const first = title.trim();
+  return [...(first ? [first] : []), ...SITES.map((_, i) => urls[i])].join("\n");
 }

@@ -1,6 +1,7 @@
 import {
   ATTEND_WAIT_MS,
   BODY,
+  MESSAGE_TITLE,
   SITES,
   TITLE,
   buildMessage,
@@ -132,6 +133,9 @@ function renderShare({ force = false } = {}) {
     input.value = urls[i] ?? "";
     input.removeAttribute("aria-invalid");
   });
+  if ($("message-title") !== document.activeElement) {
+    $("message-title").value = read("messageTitle") ?? MESSAGE_TITLE;
+  }
   const missing = SITES.filter((_, i) => !urls[i]).length;
   $("copy-message").disabled = missing > 0;
   $("copy-message").textContent = missing ? `메시지 복사 (주소 ${missing}개 남음)` : "메시지 복사";
@@ -167,7 +171,7 @@ function typeAddress(index, input) {
 }
 
 async function copyMessage() {
-  const message = buildMessage(todayUrls());
+  const message = buildMessage(todayUrls(), $("message-title").value);
   // 자정이 지나 주소가 비워졌으면 버튼 상태부터 맞춥니다.
   if (!message) return renderShare();
   try {
@@ -268,6 +272,10 @@ SITES.forEach((site, index) => {
   $("addresses").append(element("label", { htmlFor: id, textContent: site.name }), input);
 });
 
+// 첫 줄은 날짜가 바뀌어도 그대로 둡니다.
+$("message-title").addEventListener("input", (event) => {
+  write("messageTitle", event.target.value);
+});
 $("copy-title").addEventListener("click", () => copy(TITLE, "제목"));
 $("copy-body").addEventListener("click", () => copy(BODY, "내용"));
 $("paste").addEventListener("click", pasteAddress);

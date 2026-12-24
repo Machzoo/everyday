@@ -62,6 +62,8 @@ test("builds the message only when all four addresses are there", () => {
   assert.equal(buildMessage(POSTS.slice(0, 3)), null);
   assert.equal(buildMessage(["a", null, "c", "d"]), null);
   assert.equal(buildMessage(POSTS), `닉네임 '종료' 홍보이벤트\n${POSTS.join("\n")}`);
+  assert.equal(buildMessage(POSTS, " 새 문구 "), `새 문구\n${POSTS.join("\n")}`);
+  assert.equal(buildMessage(POSTS, " "), POSTS.join("\n"));
 });
 
 test("moves to the next unfinished site, leaving a running countdown for last", () => {
