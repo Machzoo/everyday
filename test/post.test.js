@@ -25,10 +25,10 @@ test("counts down from 1:10 and ends at zero", () => {
 });
 
 const POSTS = [
-  "https://freebene.com/lineage/12345",
-  "https://linfree.net/01/678",
-  "https://uami7.net/bbs/board.php?bo_table=manu5_51&wr_id=90",
-  "https://pageon.xyz/community/promotion/abc",
+  "https://freebene.com/lineage/1166493",
+  "https://linfree.net/01/840374",
+  "https://uami7.net/bbs/board.php?bo_table=manu5_51&wr_id=416",
+  "https://www.pageon.xyz/community/promotion?post=ccc8be6f-a3d1-4c52-9f0e-2b7d61c0e8aa",
 ];
 
 test("puts each post address in its own site's slot", () => {

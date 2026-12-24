@@ -46,13 +46,14 @@ function load(key, fallback) {
 // opened: 오늘 연 사이트 번호. 날짜가 바뀌면 비웁니다.
 // timers: 사이트 번호별 카운트다운이 끝나는 시각. 새로고침해도 이어집니다.
 // posts: 오늘 올린 글의 주소를 사이트 순서대로 담습니다. 날짜가 바뀌면 비웁니다.
-let opened;
-let timers;
-let posts;
+let opened = { date: "", sites: [] };
+let timers = {};
+let posts = { date: "", urls: [] };
+// 다른 탭이 먼저 저장한 내용을 덮어쓰지 않도록, 값을 바꾸기 직전에도 부릅니다.
 function loadAll() {
-  opened = load("opened", { date: "", sites: [] });
-  timers = load("timers", {});
-  posts = load("posts", { date: "", urls: [] });
+  opened = load("opened", opened);
+  timers = load("timers", timers);
+  posts = load("posts", posts);
 }
 loadAll();
 
@@ -66,6 +67,7 @@ async function copy(text, name) {
 }
 
 function markOpened(index) {
+  loadAll();
   const { date } = koreanDate();
   const before = opened.date === date ? opened.sites : [];
   opened = { date, sites: [...new Set([...before, index])] };
@@ -84,6 +86,7 @@ function attendRow(site, index, isOpened) {
   const go = link(site.attendUrl, "button primary", "이동");
   go.setAttribute("aria-label", `${site.name} 출석체크로 이동`);
   go.addEventListener("click", () => {
+    loadAll();
     timers[index] = Date.now() + ATTEND_WAIT_MS;
     write("timers", JSON.stringify(timers));
     markOpened(`attend-${index}`);
@@ -96,9 +99,14 @@ function siteRow(site, index, isOpened, attended) {
   status.dataset.idle = isOpened ? "오늘 열었음" : attended ? "카운트 끝" : "";
   const open = link(site.writeUrl, "button primary open", site.name, status);
   // 새 탭이 열리기 전에 제목을 복사해 두어 바로 붙여 넣을 수 있게 합니다.
-  open.addEventListener("click", () => {
+  const onOpen = () => {
     copy(TITLE, "제목");
     markOpened(index);
+  };
+  open.addEventListener("click", onOpen);
+  // 마우스 휠 버튼으로 열면 click 대신 auxclick이 옵니다.
+  open.addEventListener("auxclick", (event) => {
+    if (event.button === 1) onOpen();
   });
   return element("li", {}, open);
 }
@@ -108,6 +116,7 @@ function todayUrls() {
 }
 
 function savePost(index, url) {
+  loadAll();
   const urls = [...todayUrls()];
   urls[index] = url;
   posts = { date: koreanDate().date, urls };
@@ -142,6 +151,7 @@ async function pasteAddress() {
   }
   const { found, error } = findPosts(text);
   for (const { index, url } of found) savePost(index, url);
+  render();
   renderShare({ force: true });
   say(error ?? `${found.map(({ index }) => SITES[index].name).join(", ")} 주소를 넣었습니다.`);
 }
@@ -153,7 +163,7 @@ function typeAddress(index, input) {
   const wrong = input.value.trim() !== "" && !match;
   input.setAttribute("aria-invalid", wrong);
   say(wrong ? (error ?? `${SITES[index].name} 주소가 아닙니다.`) : "");
-  renderShare();
+  render();
 }
 
 async function copyMessage() {
@@ -228,7 +238,10 @@ function tick() {
 function render() {
   const { date, weekday } = koreanDate();
   const today = opened.date === date ? opened.sites : [];
-  const count = SITES.filter((_, i) => today.includes(i)).length;
+  // 글 주소까지 저장했으면 버튼으로 열지 않았어도 연 것으로 봅니다.
+  const urls = todayUrls();
+  const isOpened = (i) => today.includes(i) || Boolean(urls[i]);
+  const count = SITES.filter((_, i) => isOpened(i)).length;
   $("today").textContent = `${date} ${weekday}`;
   $("state").textContent = `오늘 ${count}/${SITES.length}곳 열었음`;
   $("state").dataset.done = count === SITES.length;
@@ -239,7 +252,7 @@ function render() {
   );
   $("sites").replaceChildren(
     ...SITES.map((site, i) =>
-      siteRow(site, i, today.includes(i), today.includes(`attend-${i}`)),
+      siteRow(site, i, isOpened(i), today.includes(`attend-${i}`)),
     ),
   );
   tick();
@@ -266,6 +279,12 @@ $("bookmarklet").addEventListener("click", (event) => {
 });
 // 다른 탭에서 저장한 주소와 카운트다운을 바로 반영합니다.
 window.addEventListener("storage", () => {
+  loadAll();
+  render();
+});
+// 뒤로 가기로 되살아난 화면은 storage 이벤트를 받지 못했을 수 있습니다.
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
   loadAll();
   render();
 });
