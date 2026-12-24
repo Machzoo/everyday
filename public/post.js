@@ -81,8 +81,6 @@ export function koreanDate(now = new Date()) {
   };
 }
 
-export const MESSAGE_TITLE = "닉네임 '종료' 홍보이벤트";
-
 export const host = (url) => url.hostname.replace(/^www\./, "");
 export const path = (url) => url.pathname.replace(/\/+$/, "");
 
@@ -130,7 +128,7 @@ export function nextSite(urls, timers, now = Date.now()) {
 }
 
 /** 네 주소가 모두 있을 때만 보낼 메시지를 만듭니다. 첫 줄이 비어 있으면 주소만 넣습니다. */
-export function buildMessage(urls, title = MESSAGE_TITLE) {
+export function buildMessage(urls, title = "") {
   if (!SITES.every((_, i) => urls[i])) return null;
   const first = title.trim();
   return [...(first ? [first] : []), ...SITES.map((_, i) => urls[i])].join("\n");

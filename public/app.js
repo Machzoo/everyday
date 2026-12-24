@@ -1,7 +1,6 @@
 import {
   ATTEND_WAIT_MS,
   BODY,
-  MESSAGE_TITLE,
   SITES,
   TITLE,
   buildMessage,
@@ -134,7 +133,7 @@ function renderShare({ force = false } = {}) {
     input.removeAttribute("aria-invalid");
   });
   if ($("message-title") !== document.activeElement) {
-    $("message-title").value = read("messageTitle") ?? MESSAGE_TITLE;
+    $("message-title").value = read("messageTitle") ?? "";
   }
   const missing = SITES.filter((_, i) => !urls[i]).length;
   $("copy-message").disabled = missing > 0;
