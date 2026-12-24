@@ -82,6 +82,27 @@ export function eventsOn(day) {
 const DAY_MINUTES = 1440;
 const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 
+// 알람에서 하나씩 켜고 끄는 이벤트 이름.
+export const EVENT_NAMES = [
+  ...new Set([...Object.keys(DUNGEON_KINDS), "배틀존", ...WEEKLY.map(({ name }) => name)]),
+];
+
+// 시간표에 있는 모든 이벤트의 시작 시각(밀리초). 빠른 것부터.
+export function allStarts(openDate = OPEN_DATE) {
+  if (!openDate) return [];
+  const opening = Date.parse(`${openDate}T00:00:00+09:00`);
+  return DUNGEONS.flatMap((_, i) => {
+    const events = [
+      ...eventsOn(i + 1),
+      ...BATTLE_TIMES.map((start) => ({ name: "배틀존", start })),
+    ];
+    return events.map(({ name, start }) => ({
+      name,
+      at: opening + i * DAY_MS + minutes(start) * 60_000,
+    }));
+  }).sort((a, b) => a.at - b.at);
+}
+
 // 한국 시각으로 자정부터 지난 분.
 export const clock = (now = Date.now()) => (Math.floor(now / 60_000) + 9 * 60) % DAY_MINUTES;
 

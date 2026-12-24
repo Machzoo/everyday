@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>알람</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="alarm.css" />
+    <script type="module" src="alarm.js"></script>
+  </head>
+  <body>
+    <main id="alarm">
+      <a class="back" href="./">메인으로</a>
+      <h1>알람</h1>
+
+      <div id="columns">
+        <div id="settings">
+          <section id="power" data-on="false">
+            <div>
+              <strong id="power-state" role="status">알람 꺼짐</strong>
+              <p id="upcoming"></p>
+            </div>
+            <button id="power-button" class="primary">알람 켜기</button>
+          </section>
+          <p class="hint">이 탭을 열어 둔 동안만 울려요. 다른 탭이나 게임을 보고 있어도 괜찮아요. 페이지를 새로 열면 다시 켜 주세요.</p>
+
+          <section id="ringing" role="alert" hidden>
+            <strong id="ringing-text"></strong>
+            <button id="ringing-close">확인</button>
+          </section>
+
+          <section aria-labelledby="events-title">
+            <h2 id="events-title">이벤트</h2>
+            <ul id="events"></ul>
+            <p class="hint">한 이벤트에 여러 개를 추가할 수 있어요. 0분은 시작할 때 울리고, 알람을 누르면 지워져요.</p>
+          </section>
+
+          <section aria-labelledby="sound-title">
+            <h2 id="sound-title">알람 소리</h2>
+            <p id="sound-name">기본 소리</p>
+            <label id="volume-row">
+              볼륨
+              <input id="volume" type="range" min="0" max="100" step="5" />
+              <output id="volume-text"></output>
+            </label>
+            <div id="sound-buttons">
+              <button id="preview">들어보기</button>
+              <button id="choose">소리 바꾸기</button>
+              <button id="reset" hidden>기본 소리로</button>
+            </div>
+            <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav" hidden />
+            <p id="sound-message" class="hint" role="status"></p>
+          </section>
+        </div>
+
+        <section id="day" aria-labelledby="day-title">
+          <h2 id="day-title"></h2>
+          <div id="track">
+            <ul id="hours" aria-hidden="true"></ul>
+            <ul id="blocks"></ul>
+            <ul id="zones"></ul>
+            <p id="no-events" hidden>오늘은 시간표가 없어요.</p>
+            <div id="now-line"><span id="now-time"></span></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

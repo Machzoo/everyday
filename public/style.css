@@ -283,3 +283,28 @@ button:disabled {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* 달력과 알람이 함께 쓰는 이벤트 색. 던전 세 가지는 받은 시간표의 색을 따릅니다. */
+.island {
+  background: #8fbf62;
+}
+
+.thebes {
+  background: #ffe838;
+}
+
+.demon {
+  background: #cf94ee;
+}
+
+.siege {
+  background: #ff9c94;
+}
+
+.pumpkin {
+  background: #ffb35c;
+}
+
+.sock {
+  background: #8cc8f2;
+}

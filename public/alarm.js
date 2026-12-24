@@ -1,0 +1,386 @@
+import { MAX_MINUTES, cleanMinutes, dueAlarms, nextAlarms, readSettings } from "./alarm-times.js";
+import { koreanDate } from "./post.js";
+import { EVENT_NAMES, LAST_DAY, allStarts, clock, dayNumber, visibleOn } from "./schedule.js";
+import { loadSound, removeSound, saveSound } from "./sound-store.js";
+
+const $ = (selector) => document.querySelector(selector);
+const SETTINGS_KEY = "everyday.alarm";
+const VOLUME_KEY = "everyday.alarm-volume";
+const DEFAULT_VOLUME = 80;
+const DEFAULT_SOUND = "alarm.m4a";
+// 고른 소리를 재생할 수 없을 때 대신 울립니다.
+const BACKUP_SOUND = "alarm-backup.wav";
+const MAX_FILE_MB = 20;
+
+const starts = allStarts();
+const rows = new Map();
+let settings = readSettings(read(SETTINGS_KEY));
+let on = false;
+let lastCheck = 0;
+let audio = new Audio(DEFAULT_SOUND);
+const backup = new Audio(BACKUP_SOUND);
+
+function read(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // 저장할 수 없어도 이 페이지에서는 바꾼 설정으로 울립니다.
+  }
+}
+
+const save = () => write(SETTINGS_KEY, JSON.stringify(settings));
+
+const format = (options) => new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", ...options });
+const timeFormat = format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dayFormat = format({ month: "numeric", day: "numeric", weekday: "short" });
+
+function when(ms, now) {
+  const day = dayFormat.format(ms);
+  const label = day === dayFormat.format(now) ? "오늘" : day;
+  return `${label} ${timeFormat.format(ms)}`;
+}
+
+const namesOf = (alarms) => alarms.map(({ name }) => name).join(", ");
+
+function element(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+// 오늘 24시간 일정표
+
+let drawnDay;
+
+function place(node, at, until) {
+  node.style.setProperty("--at", at / 60);
+  if (until) node.style.setProperty("--long", (until - at) / 60);
+  return node;
+}
+
+function drawDay(day) {
+  const { battles, events } = visibleOn(day, { from: 0, to: 24 });
+  const hours = Array.from({ length: 24 }, (_, hour) =>
+    place(element("li", { className: "hour" }, `${String(hour).padStart(2, "0")}:00`), hour * 60),
+  );
+  const blocks = events.map(({ name, kind, start, end, at, until, side }) => {
+    const block = element("li", { className: `block ${kind} ${side}` }, element("strong", {}, name), " ", element("span", {}, `${start}~${end}`));
+    block.dataset.name = name;
+    return place(block, at, until);
+  });
+  const zones = battles.map(({ time, at }) => {
+    const zone = element("li", { className: "zone" }, element("strong", {}, time), " 배틀존");
+    zone.dataset.name = "배틀존";
+    return place(zone, at);
+  });
+  $("#hours").replaceChildren(...hours);
+  $("#blocks").replaceChildren(...blocks);
+  $("#zones").replaceChildren(...zones);
+  $("#no-events").hidden = events.length + battles.length > 0;
+}
+
+function renderDay(now) {
+  const { date } = koreanDate(new Date(now));
+  if (date !== drawnDay) {
+    drawnDay = date;
+    const day = dayNumber(date);
+    drawDay(day);
+    const label = day >= 1 && day <= LAST_DAY ? ` · ${day}일차` : "";
+    $("#day-title").textContent = `오늘 ${dayFormat.format(now)}${label}`;
+  }
+  for (const node of document.querySelectorAll("#day [data-name]")) {
+    node.classList.toggle("off", !settings[node.dataset.name].on);
+  }
+  $("#now-time").textContent = timeFormat.format(now);
+  place($("#now-line"), clock(now));
+}
+
+// 이벤트 목록. names에 있는 이벤트를 한꺼번에 바꿉니다.
+
+const beforeText = (minutes) => (minutes === 0 ? "시작할 때" : `${minutes}분 전`);
+
+function row(label, names, className = "") {
+  const check = element("input", { type: "checkbox" });
+  const next = element("small");
+  const chips = element("span", { className: "chips" });
+  const input = element("input", {
+    type: "number",
+    min: 0,
+    max: MAX_MINUTES,
+    step: 1,
+    required: true,
+    inputMode: "numeric",
+    placeholder: "분",
+  });
+  input.setAttribute("aria-label", `${label} 몇 분 전 알람을 추가할지`);
+  const form = element("form", {}, input, element("button", {}, "추가"));
+  $("#events").append(
+    element(
+      "li",
+      { className },
+      element("label", { className: "check" }, check, element("span", {}, label, next)),
+      element("div", { className: "before" }, chips, form),
+    ),
+  );
+
+  const change = (update) => {
+    for (const name of names) update(settings[name]);
+    save();
+    renderSettings();
+    render();
+  };
+  check.addEventListener("change", () => change((setting) => (setting.on = check.checked)));
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const added = Number(input.value);
+    change((setting) => (setting.minutes = cleanMinutes([...setting.minutes, added])));
+    input.value = "";
+  });
+
+  // 모든 이벤트에 있는 알람만 보여 주므로 "전체"에서는 공통 알람을 지웁니다.
+  const showChips = () => {
+    const common = settings[names[0]].minutes.filter((value) =>
+      names.every((name) => settings[name].minutes.includes(value)),
+    );
+    chips.replaceChildren(
+      ...common.map((value) => {
+        const chip = element("button", { type: "button", className: "chip" }, beforeText(value), element("b", {}, "×"));
+        chip.setAttribute("aria-label", `${label} ${beforeText(value)} 알람 지우기`);
+        chip.addEventListener("click", () => {
+          change((setting) => (setting.minutes = setting.minutes.filter((other) => other !== value)));
+          input.focus();
+        });
+        return chip;
+      }),
+    );
+  };
+  return { check, next, showChips };
+}
+
+const all = row("전체", EVENT_NAMES, "all");
+for (const name of EVENT_NAMES) rows.set(name, row(name, [name]));
+
+function renderSettings() {
+  for (const [name, { check, showChips }] of rows) {
+    check.checked = settings[name].on;
+    showChips();
+  }
+  const active = EVENT_NAMES.filter((name) => settings[name].on).length;
+  all.check.checked = active === EVENT_NAMES.length;
+  all.check.indeterminate = active > 0 && active < EVENT_NAMES.length;
+  all.showChips();
+}
+
+// 1초마다 바뀔 수 있는 것들
+
+function render() {
+  const now = Date.now();
+  renderDay(now);
+  for (const [name, { next }] of rows) {
+    const event = starts.find((e) => e.name === name && e.at > now);
+    next.textContent = event ? `다음 ${when(event.at, now)}` : "남은 일정 없음";
+  }
+
+  const next = nextAlarms(settings, now, starts);
+  const nextText = next.length ? `${when(next[0].ringAt, now)} ${namesOf(next)}` : "";
+  const chosen = EVENT_NAMES.some((name) => settings[name].on && settings[name].minutes.length);
+  let upcoming = "켜기를 눌러야 울려요.";
+  if (on && nextText) upcoming = `다음 알람 ${nextText}`;
+  else if (on) upcoming = chosen ? "남은 일정이 없어요." : "울릴 알람이 없어요. 이벤트를 체크하고 시간을 추가해 주세요.";
+  $("#power").dataset.on = on;
+  $("#power-state").textContent = on ? "알람 켜짐" : "알람 꺼짐";
+  $("#power-button").textContent = on ? "알람 끄기" : "알람 켜기";
+  $("#power-button").classList.toggle("primary", !on);
+  $("#upcoming").textContent = upcoming;
+  document.title = on ? `켜짐 · ${nextText || "예정 없음"} | 알람` : "꺼짐 | 알람";
+  // 켜 둔 동안 메인으로 가면 새 탭으로 열어 알람을 지킵니다.
+  $(".back").target = on ? "_blank" : "";
+}
+
+// 울리기
+
+function stopSound() {
+  audio.pause();
+  audio.currentTime = 0;
+}
+
+async function playSound() {
+  audio.currentTime = 0;
+  try {
+    await audio.play();
+    $("#sound-message").textContent = "";
+  } catch (error) {
+    // 재생 중에 멈추거나 소리를 바꾼 경우는 오류가 아닙니다.
+    if (error.name === "AbortError") return;
+    if (error.name === "NotSupportedError" && audio !== backup) {
+      useSound(backup, "예비 소리");
+      await playSound();
+      $("#sound-message").textContent = "알람 소리를 재생할 수 없어 예비 소리로 울려요.";
+      return;
+    }
+    $("#sound-message").textContent = "소리를 재생하지 못했어요. 들어보기를 눌러 확인해 주세요.";
+  }
+}
+
+function notify(text) {
+  try {
+    if (Notification.permission === "granted") new Notification("이벤트 알람", { body: text });
+  } catch {
+    // 화면 알림을 지원하지 않는 브라우저에서는 소리만 냅니다.
+  }
+}
+
+function ring(alarms, now) {
+  const text = alarms
+    .map(({ name, at }) => {
+      const left = Math.ceil((at - now) / 60_000);
+      return `${name} ${left > 0 ? `${left}분 전` : "시작"} (${timeFormat.format(at)})`;
+    })
+    .join(", ");
+  $("#ringing-text").textContent = text;
+  $("#ringing").hidden = false;
+  playSound();
+  notify(text);
+}
+
+function tick() {
+  const now = Date.now();
+  if (on) {
+    const due = dueAlarms(settings, lastCheck, now, starts);
+    lastCheck = now;
+    if (due.length) ring(due, now);
+  }
+  render();
+}
+
+$("#power-button").addEventListener("click", () => {
+  on = !on;
+  lastCheck = Date.now();
+  if (on) {
+    // 화면 알림을 허용하면 어떤 이벤트인지 보이고, 크롬이 쉬는 탭을 닫아 버리지 않습니다.
+    if ("Notification" in window && Notification.permission === "default") {
+      Notification.requestPermission();
+    }
+  } else {
+    stopSound();
+    $("#ringing").hidden = true;
+  }
+  render();
+});
+
+$("#ringing-close").addEventListener("click", () => {
+  stopSound();
+  $("#ringing").hidden = true;
+});
+
+addEventListener("beforeunload", (event) => {
+  if (on) event.preventDefault();
+});
+
+// 소리
+
+function showVolume() {
+  audio.volume = $("#volume").value / 100;
+  $("#volume-text").textContent = `${$("#volume").value}%`;
+}
+
+$("#volume").value = read(VOLUME_KEY) ?? DEFAULT_VOLUME;
+$("#volume").addEventListener("input", () => {
+  showVolume();
+  write(VOLUME_KEY, $("#volume").value);
+});
+
+function useSound(next, name) {
+  stopSound();
+  if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
+  audio = next;
+  for (const type of ["onplay", "onpause", "onended"]) {
+    audio[type] = () => {
+      $("#preview").textContent = audio.paused || audio.ended ? "들어보기" : "멈추기";
+    };
+  }
+  showVolume();
+  $("#preview").textContent = "들어보기";
+  $("#sound-name").textContent = name ?? "기본 소리";
+  $("#reset").hidden = !name;
+}
+
+// 재생할 수 있는 파일인지 확인한 뒤에 돌려줍니다.
+function openSound(file) {
+  return new Promise((resolve, reject) => {
+    const next = new Audio(URL.createObjectURL(file));
+    next.addEventListener("canplay", () => resolve(next), { once: true });
+    next.addEventListener(
+      "error",
+      () => {
+        URL.revokeObjectURL(next.src);
+        reject(next.error);
+      },
+      { once: true },
+    );
+  });
+}
+
+$("#preview").addEventListener("click", () => (audio.paused ? playSound() : stopSound()));
+$("#choose").addEventListener("click", () => $("#file").click());
+
+$("#file").addEventListener("change", async () => {
+  const [file] = $("#file").files;
+  $("#file").value = "";
+  if (!file) return;
+  const message = $("#sound-message");
+  if (file.size > MAX_FILE_MB * 1024 * 1024) {
+    message.textContent = `${MAX_FILE_MB}MB보다 작은 파일을 골라 주세요.`;
+    return;
+  }
+  message.textContent = "소리를 불러오는 중이에요.";
+  try {
+    useSound(await openSound(file), file.name);
+  } catch {
+    message.textContent = "재생할 수 없는 파일이에요. mp3, m4a, wav 파일을 골라 주세요.";
+    return;
+  }
+  try {
+    await saveSound(file);
+    message.textContent = "이 소리로 바꿨어요.";
+  } catch {
+    message.textContent = "소리를 바꿨지만 저장하지 못했어요. 페이지를 새로 열면 기본 소리로 돌아가요.";
+  }
+});
+
+$("#reset").addEventListener("click", async () => {
+  useSound(new Audio(DEFAULT_SOUND));
+  try {
+    await removeSound();
+    $("#sound-message").textContent = "기본 소리로 되돌렸어요.";
+  } catch {
+    $("#sound-message").textContent = "저장된 소리를 지우지 못했어요. 다시 눌러 주세요.";
+    $("#reset").hidden = false;
+  }
+});
+
+useSound(audio);
+$("#choose").disabled = true;
+loadSound()
+  .then(async (file) => file && useSound(await openSound(file), file.name))
+  .catch(() => {
+    $("#sound-message").textContent = "저장한 소리를 불러오지 못해 기본 소리로 울려요.";
+  })
+  .finally(() => {
+    $("#choose").disabled = false;
+  });
+
+// 가려진 탭에서는 페이지 타이머가 느려지므로 워커가 1초마다 깨웁니다.
+const worker = new Worker("alarm-worker.js");
+worker.addEventListener("message", tick);
+document.addEventListener("visibilitychange", tick);
+renderSettings();
+tick();
