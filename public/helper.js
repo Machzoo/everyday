@@ -64,7 +64,7 @@ export async function help(home) {
     const page = squash(document.title + document.body.innerText);
     const mine = page.includes(squash(TITLE));
     if (mine || confirm("이 글에서 고정된 제목을 찾지 못했습니다. 그래도 이 주소를 저장할까요?")) {
-      location.href = `${home}/#post=${encodeURIComponent(location.href)}`;
+      location.href = `${home}/attendance.html#post=${encodeURIComponent(location.href)}`;
     }
     return;
   }

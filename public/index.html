@@ -4,73 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>출석체크</title>
+    <title>메인</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
+    <script>
+      // 출석 도우미 북마크에 들어 있는 예전 코드는 이 주소로 글 주소를 보냅니다.
+      if (location.hash.startsWith("#post=")) location.replace(`attendance.html${location.hash}`);
+    </script>
   </head>
   <body>
     <main>
-      <header>
-        <h1>출석체크</h1>
-        <p id="state"></p>
-      </header>
-      <p id="today"></p>
-      <a id="calendar-link" class="button" href="calendar.html">이벤트 달력</a>
-
-      <section id="next" hidden>
-        <p id="next-message" role="status"></p>
-        <button id="next-stop">멈추기</button>
-      </section>
-
-      <ul id="attend"></ul>
-
-      <section class="field">
-        <div>
-          <h2>제목</h2>
-          <p id="title"></p>
-        </div>
-        <button id="copy-title" aria-label="제목 복사">복사</button>
-      </section>
-      <section class="field">
-        <div>
-          <h2>내용</h2>
-          <p id="body" tabindex="0"></p>
-        </div>
-        <button id="copy-body" aria-label="내용 복사">복사</button>
-      </section>
-      <p id="message" role="status"></p>
-
-      <h2>사이트 바로가기</h2>
-      <p class="hint">누르면 제목이 복사되고 글쓰기 페이지가 열립니다.</p>
-      <ul id="sites"></ul>
-
-      <details id="helper">
-        <summary>탭 이동 줄이기 (PC)</summary>
-        <p>아래 버튼을 북마크바로 끌어다 놓으세요. 북마크바는 Ctrl+Shift+B로 켭니다.</p>
-        <a id="bookmarklet" class="button">출석 도우미</a>
-        <ol>
-          <li>위의 사이트 버튼으로 글쓰기 창을 엽니다.</li>
-          <li>북마크바의 출석 도우미를 누르면 제목과 본문이 채워집니다. 확인하고 직접 등록합니다.</li>
-          <li>올린 글에서 다시 누르면 주소가 저장되고 다음 사이트의 글쓰기 창이 열립니다.</li>
-        </ol>
-        <p id="helper-message" role="status"></p>
-      </details>
-
-      <section id="share">
-        <h2>글 주소 보내기</h2>
-        <p class="hint">올린 글의 주소를 복사한 뒤 붙여넣기를 누르면 맞는 칸에 들어갑니다.</p>
-        <button id="paste">주소 붙여넣기</button>
-        <div id="addresses"></div>
-        <label for="message-title">같이 복사할 문구</label>
-        <textarea
-          id="message-title"
-          rows="2"
-          placeholder="여기에 앞에 같이 복사 될 문구를 입력하세요.&#10;미입력시 주소만 복사"
-        ></textarea>
-        <p id="share-message" role="status"></p>
-        <button id="copy-message" class="primary">메시지 복사</button>
-      </section>
+      <h1>메인</h1>
+      <nav id="menu" aria-label="페이지 선택">
+        <a class="button primary" href="attendance.html">출석체크</a>
+        <a class="button primary" href="calendar.html">이벤트 달력</a>
+      </nav>
     </main>
   </body>
 </html>

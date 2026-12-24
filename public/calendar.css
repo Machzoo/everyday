@@ -5,10 +5,6 @@
   max-width: 76rem;
 }
 
-header a {
-  color: var(--accent);
-}
-
 nav,
 #range {
   display: flex;
