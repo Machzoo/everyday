@@ -56,25 +56,38 @@ function element(tag, props = {}, ...children) {
   return node;
 }
 
-// 오늘 24시간 일정표
+// 일정표. 지금 시각의 1시간 전부터 시간 칸 여덟 개를 보여 주고 시간마다 넘어갑니다.
 
-let drawnDay;
+const HOURS_SHOWN = 8;
+let view;
+let drawn;
 
 function place(node, at, until) {
-  node.style.setProperty("--at", at / 60);
+  node.style.setProperty("--at", at / 60 - view.from);
   if (until) node.style.setProperty("--long", (until - at) / 60);
   return node;
 }
 
-function drawDay(day) {
-  const { battles, events } = visibleOn(day, { from: 0, to: 24 });
-  const hours = Array.from({ length: 24 }, (_, hour) =>
-    place(element("li", { className: "hour" }, `${String(hour).padStart(2, "0")}:00`), hour * 60),
-  );
+function hourLabel(hour) {
+  const label = element("li", { className: "hour" }, `${String((hour + 24) % 24).padStart(2, "0")}:00`);
+  if (hour < 0) label.append(element("small", {}, "전날"));
+  if (hour >= 24) label.append(element("small", {}, "다음날"));
+  return place(label, hour * 60);
+}
+
+function drawTimetable(day) {
+  const { battles, events } = visibleOn(day, view);
+  const hours = Array.from({ length: HOURS_SHOWN }, (_, i) => hourLabel(view.from + i));
   const blocks = events.map(({ name, kind, start, end, at, until, side }) => {
-    const block = element("li", { className: `block ${kind} ${side}` }, element("strong", {}, name), " ", element("span", {}, `${start}~${end}`));
+    const block = element(
+      "li",
+      { className: `block ${kind} ${side}` },
+      element("strong", {}, name),
+      " ",
+      element("span", {}, `${start}~${end}`),
+    );
     block.dataset.name = name;
-    return place(block, at, until);
+    return place(block, Math.max(at, view.from * 60), Math.min(until, view.to * 60));
   });
   const zones = battles.map(({ time, at }) => {
     const zone = element("li", { className: "zone" }, element("strong", {}, time), " 배틀존");
@@ -89,10 +102,13 @@ function drawDay(day) {
 
 function renderDay(now) {
   const { date } = koreanDate(new Date(now));
-  if (date !== drawnDay) {
-    drawnDay = date;
+  const hour = Math.floor(clock(now) / 60);
+  const key = `${date} ${hour}`;
+  if (key !== drawn) {
+    drawn = key;
+    view = { from: hour - 1, to: hour - 1 + HOURS_SHOWN };
     const day = dayNumber(date);
-    drawDay(day);
+    drawTimetable(day);
     const label = day >= 1 && day <= LAST_DAY ? ` · ${day}일차` : "";
     $("#day-title").textContent = `오늘 ${dayFormat.format(now)}${label}`;
   }

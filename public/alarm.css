@@ -48,17 +48,18 @@
 }
 
 #track {
-  --hour: 1.75rem;
-  --axis: 3.5rem;
-  --zone: 7rem;
+  --hour: 4rem;
+  --axis: 4rem;
+  --zone: 7.5rem;
   position: relative;
-  height: calc(24 * var(--hour) + 2px);
+  overflow: hidden;
+  height: calc(8 * var(--hour) + 2px);
   margin-top: 0.5rem;
   border: 1px solid var(--line);
   background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px var(--hour)) var(--panel);
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1.25;
+  line-height: 1.3;
 }
 
 #track ul {
@@ -100,14 +101,22 @@
   width: calc(100% - 4px);
   height: calc(var(--long) * var(--hour) - 1px);
   margin-top: 1px;
-  padding: 0 0.3rem;
+  padding: 1px 0.4rem;
+  line-height: 1.1;
   overflow: hidden;
   border-radius: 4px;
   color: #17211d;
 }
 
+.block strong,
 .block span {
+  display: inline-block;
+  vertical-align: top;
   white-space: nowrap;
+}
+
+.block span {
+  font-size: 0.875em;
 }
 
 .block.left,
@@ -119,7 +128,12 @@
   left: calc(50% + 1px);
 }
 
+.hour small {
+  display: block;
+}
+
 .zone {
+  padding: 0.2rem 0;
   right: 4px;
   left: 4px;
   border-radius: 0 0 4px 4px;
@@ -308,9 +322,9 @@
 
 @media (max-width: 30rem) {
   #track {
-    --axis: 2.75rem;
-    --zone: 5.75rem;
-    font-size: 0.6875rem;
+    --axis: 3rem;
+    --zone: 6rem;
+    font-size: 0.8125rem;
   }
 
   .block {
@@ -345,9 +359,9 @@
   }
 
   #track {
-    --hour: clamp(1.55rem, calc((100vh - 5.5rem) / 24), 2.75rem);
+    --hour: clamp(3.5rem, calc((100vh - 5.5rem) / 8), 7rem);
     margin-top: 0.25rem;
-    line-height: 1.1;
+    font-size: 1rem;
   }
 
   /* 알람이 울려도 아래 내용이 밀리지 않게 옆에 나옵니다. */
