@@ -253,7 +253,7 @@
 }
 
 #events .before,
-#events .chips,
+#events .times,
 #events form {
   display: flex;
   flex-wrap: wrap;
@@ -272,11 +272,26 @@
   padding: 0 0.7rem;
 }
 
-#events .chip {
-  gap: 0.4rem;
-  border-color: transparent;
-  background: light-dark(#dcefe6, #203a2f);
+#events .time {
+  justify-content: center;
+  min-width: 3.1rem;
   white-space: nowrap;
+}
+
+#events .time[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+#events .custom {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#events .disabled .time {
+  opacity: 0.45;
 }
 
 #events input[type="number"] {
@@ -439,5 +454,29 @@
   #volume-row {
     flex: 1;
     min-height: 32px;
+  }
+}
+
+@media (max-width: 40rem) {
+  #events li {
+    flex-direction: column;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  #events .check {
+    flex: none;
+  }
+
+  #events .before {
+    justify-content: flex-start;
+  }
+
+  #events .times {
+    display: contents;
+  }
+
+  #events .before {
+    padding: 0 0 0.75rem;
   }
 }

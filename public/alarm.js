@@ -121,12 +121,13 @@ function renderDay(now) {
 
 // 이벤트 목록. names에 있는 이벤트를 한꺼번에 바꿉니다.
 
-const beforeText = (minutes) => (minutes === 0 ? "시작할 때" : `${minutes}분 전`);
+const PRESETS = [0, 1, 3, 5, 10, 30];
+const beforeText = (minutes) => (minutes === 0 ? "정각" : `${minutes}분`);
 
 function row(label, names, className = "") {
   const check = element("input", { type: "checkbox" });
   const next = element("small");
-  const chips = element("span", { className: "chips" });
+  const times = element("span", { className: "times" });
   const input = element("input", {
     type: "number",
     min: 0,
@@ -134,16 +135,17 @@ function row(label, names, className = "") {
     step: 1,
     required: true,
     inputMode: "numeric",
-    placeholder: "분",
   });
-  input.setAttribute("aria-label", `${label} 몇 분 전 알람을 추가할지`);
-  const form = element("form", {}, input, element("button", {}, "추가"));
+  input.setAttribute("aria-label", `${label} 몇 분 전에 울릴지 직접 입력`);
+  const form = element("form", { hidden: true }, input, "분 전", element("button", {}, "추가"));
+  const open = element("button", { type: "button", className: "custom" }, "직접 입력");
+  open.setAttribute("aria-label", `${label} 알람 시간 직접 입력`);
   $("#events").append(
     element(
       "li",
       { className },
       element("label", { className: "check" }, check, element("span", {}, label, next)),
-      element("div", { className: "before" }, chips, form),
+      element("div", { className: "before" }, times, open, form),
     ),
   );
 
@@ -153,46 +155,71 @@ function row(label, names, className = "") {
     renderSettings();
     render();
   };
+  const isOn = (value) => names.every((name) => settings[name].minutes.includes(value));
+  const setTime = (value, wanted) =>
+    change((setting) => {
+      const others = setting.minutes.filter((other) => other !== value);
+      setting.minutes = cleanMinutes(wanted ? [...others, value] : others);
+      // 꺼 둔 이벤트의 시간을 고르면 그 이벤트도 켭니다.
+      if (wanted && names.length === 1) setting.on = true;
+    });
+  const showForm = (shown) => {
+    form.hidden = !shown;
+    open.hidden = shown;
+    input.value = "";
+  };
+
   check.addEventListener("change", () => change((setting) => (setting.on = check.checked)));
+  open.addEventListener("click", () => {
+    showForm(true);
+    input.focus();
+  });
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const added = Number(input.value);
-    change((setting) => (setting.minutes = cleanMinutes([...setting.minutes, added])));
-    input.value = "";
+    setTime(Number(input.value), true);
+    showForm(false);
+    open.focus();
+  });
+  form.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    showForm(false);
+    open.focus();
   });
 
-  // 모든 이벤트에 있는 알람만 보여 주므로 "전체"에서는 공통 알람을 지웁니다.
-  const showChips = () => {
-    const common = settings[names[0]].minutes.filter((value) =>
-      names.every((name) => settings[name].minutes.includes(value)),
-    );
-    chips.replaceChildren(
-      ...common.map((value) => {
-        const chip = element("button", { type: "button", className: "chip" }, beforeText(value), element("b", {}, "×"));
-        chip.setAttribute("aria-label", `${label} ${beforeText(value)} 알람 지우기`);
-        chip.addEventListener("click", () => {
-          change((setting) => (setting.minutes = setting.minutes.filter((other) => other !== value)));
-          input.focus();
+  // 직접 입력한 시간은 켜져 있는 동안 버튼으로 함께 나옵니다. "전체"는 모든 이벤트에 있을 때 켜진 것으로 봅니다.
+  const showTimes = () => {
+    const values = [...new Set([...PRESETS, ...settings[names[0]].minutes.filter(isOn)])];
+    values.sort((x, y) => x - y);
+    times.replaceChildren(
+      ...values.map((value) => {
+        const button = element("button", { type: "button", className: "time" }, beforeText(value));
+        button.setAttribute("aria-pressed", isOn(value));
+        button.setAttribute("aria-label", `${label} ${beforeText(value)}${value ? " 전" : ""} 알람`);
+        button.dataset.minutes = value;
+        button.addEventListener("click", () => {
+          setTime(value, !isOn(value));
+          (times.querySelector(`[data-minutes="${value}"]`) ?? open).focus();
         });
-        return chip;
+        return button;
       }),
     );
   };
-  return { check, next, showChips };
+  return { check, next, showTimes };
 }
 
 const all = row("전체", EVENT_NAMES, "all");
 for (const name of EVENT_NAMES) rows.set(name, row(name, [name]));
 
 function renderSettings() {
-  for (const [name, { check, showChips }] of rows) {
+  for (const [name, { check, showTimes }] of rows) {
     check.checked = settings[name].on;
-    showChips();
+    check.closest("li").classList.toggle("disabled", !settings[name].on);
+    showTimes();
   }
   const active = EVENT_NAMES.filter((name) => settings[name].on).length;
   all.check.checked = active === EVENT_NAMES.length;
   all.check.indeterminate = active > 0 && active < EVENT_NAMES.length;
-  all.showChips();
+  all.showTimes();
 }
 
 // 1초마다 바뀔 수 있는 것들
@@ -210,7 +237,7 @@ function render() {
   const chosen = EVENT_NAMES.some((name) => settings[name].on && settings[name].minutes.length);
   let upcoming = "켜기를 눌러야 울려요.";
   if (on && nextText) upcoming = `다음 알람 ${nextText}`;
-  else if (on) upcoming = chosen ? "남은 일정이 없어요." : "울릴 알람이 없어요. 이벤트를 체크하고 시간을 추가해 주세요.";
+  else if (on) upcoming = chosen ? "남은 일정이 없어요." : "울릴 알람이 없어요. 이벤트를 체크하고 시간을 골라 주세요.";
   $("#power").dataset.on = on;
   $("#power-state").textContent = on ? "알람 켜짐" : "알람 꺼짐";
   $("#power-button").textContent = on ? "알람 끄기" : "알람 켜기";
