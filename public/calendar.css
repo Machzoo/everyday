@@ -1,4 +1,7 @@
 #calendar {
+  /* 오늘만 쓰는 색 */
+  --today: light-dark(#1d5fd1, #8ab8ff);
+  --on-today: light-dark(#ffffff, #0b1c38);
   max-width: 76rem;
 }
 
@@ -66,8 +69,8 @@ nav,
 }
 
 .day.now h2 {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--today);
+  color: var(--on-today);
 }
 
 /* 시간마다 가로줄을 긋습니다. */
@@ -79,7 +82,7 @@ nav,
 }
 
 .day.now .track {
-  background-color: light-dark(#e6f3ec, #22332b);
+  background-color: light-dark(#dce9ff, #1f3050);
 }
 
 .hour,
@@ -221,14 +224,19 @@ nav,
   }
 
   #days .now {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: var(--today);
+    color: var(--today);
     font-weight: 700;
   }
 
   #days [aria-pressed="true"] {
     background: var(--accent);
     color: var(--on-accent);
+  }
+
+  #days .now[aria-pressed="true"] {
+    background: var(--today);
+    color: var(--on-today);
   }
 }
 
