@@ -9,7 +9,7 @@ export const ITEMS = [
   { name: "칼바스의 두루마리", berries: 3000 },
   { name: "영혼석 파편 [300]", berries: 1500 },
   { name: "혈석 파편 [300]", berries: 1500 },
-  { name: "빈 주문서 [레벨 4]", berries: null },
+  { name: "빈 주문서 [레벨 4]", berries: 250 },
   { name: "카리프의 고급 주머니 [에메랄드]", berries: 20 },
   { name: "카리프의 고급 주머니 [루비]", berries: 20 },
   { name: "카리프의 고급 주머니 [다이아몬드]", berries: 20 },

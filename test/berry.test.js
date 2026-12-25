@@ -23,5 +23,5 @@ test("reads adena typed with commas or other text", () => {
 
 test("lists the twelve items", () => {
   assert.equal(ITEMS.length, 12);
-  assert.deepEqual(ITEMS.filter((item) => item.berries === null).map((item) => item.name), ["빈 주문서 [레벨 4]"]);
+  assert.ok(ITEMS.every((item) => item.berries > 0));
 });
