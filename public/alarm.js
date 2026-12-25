@@ -243,7 +243,7 @@ function render() {
   $("#power-button").textContent = on ? "알람 끄기" : "알람 켜기";
   $("#power-button").classList.toggle("primary", !on);
   $("#upcoming").textContent = upcoming;
-  document.title = on ? `켜짐 · ${nextText || "예정 없음"} | 알람` : "꺼짐 | 알람";
+  document.title = on ? `켜짐 · ${nextText || "예정 없음"} | 이벤트 알람` : "꺼짐 | 이벤트 알람";
   // 켜 둔 동안 메인으로 가면 새 탭으로 열어 알람을 지킵니다.
   $(".back").target = on ? "_blank" : "";
 }

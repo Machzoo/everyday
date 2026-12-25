@@ -261,7 +261,7 @@ async function openCopyWindow() {
     });
     return button;
   };
-  popup.document.title = "홍보이벤트 복사";
+  popup.document.title = "홍보 이벤트 복사";
   popup.document.documentElement.lang = "ko";
   const css = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
   popup.document.head.append(
