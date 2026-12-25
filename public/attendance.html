@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>출석체크</title>
+    <title>홍보이벤트</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="app.js"></script>
@@ -13,7 +13,7 @@
     <main>
       <a class="back" href="./">메인으로</a>
       <header>
-        <h1>출석체크</h1>
+        <h1>홍보이벤트</h1>
         <p id="state"></p>
       </header>
       <p id="today"></p>
@@ -44,6 +44,11 @@
       <h2>사이트 바로가기</h2>
       <p class="hint">누르면 제목이 복사되고 글쓰기 페이지가 열립니다.</p>
       <ul id="sites"></ul>
+      <div id="copy-window">
+        <button id="open-copy">복사 창 띄우기</button>
+        <p class="hint">제목과 본문 복사 버튼이 작은 창으로 뜹니다. 사이트를 새로고침해도 남아 있고, 이 탭을 닫으면 같이 닫힙니다.</p>
+        <p id="copy-window-message" role="status"></p>
+      </div>
 
       <details id="helper">
         <summary>탭 이동 줄이기 (PC)</summary>

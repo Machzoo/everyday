@@ -188,6 +188,20 @@ button,
   font-weight: 600;
 }
 
+#copy-window {
+  margin-top: 1rem;
+}
+
+.copy-panel {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+
+.copy-panel button {
+  justify-content: center;
+}
+
 #next {
   display: flex;
   gap: 1rem;

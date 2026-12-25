@@ -2,7 +2,7 @@ import { BODY, SITES, TITLE, findPosts, host, isNotPost, path } from "./post.js"
 
 /**
  * 북마크 버튼을 눌렀을 때 게시판 페이지 안에서 실행됩니다.
- * 글쓰기 창이면 제목과 본문을 채우고, 올린 글이면 주소를 들고 출석체크 페이지로 갑니다.
+ * 글쓰기 창이면 제목과 본문을 채우고, 올린 글이면 주소를 들고 홍보이벤트 페이지로 갑니다.
  * 등록 버튼은 누르지 않습니다.
  *
  * 이 함수는 글자로 바뀌어 북마크에도 들어가므로, 위에서 가져온 이름만 밖에서 쓸 수 있습니다.
@@ -127,6 +127,18 @@ export async function help(home) {
   const contentName = /^(wr_content|contents?|body)$/i;
   const hiddenArea = all("textarea").find((field) => contentName.test(field.name || field.id));
 
+  // CHEditor(우아미)는 붙여넣기 이벤트를 받으면 실제 붙여넣기를 기다리며 입력을 막을 수 있어, 편집 화면에 바로 넣습니다.
+  attempt(() => {
+    const body = largest(all("iframe.cheditor-editarea"))?.contentDocument.body;
+    return (
+      body && [
+        () => body.innerText,
+        () => {
+          body.innerHTML = html;
+        },
+      ]
+    );
+  });
   attempt(() => {
     const editor = window.oEditors?.getById?.[hiddenArea.id];
     return editor && [() => strip(editor.getIR()), () => editor.exec("SET_IR", [html])];
@@ -170,20 +182,18 @@ export async function help(home) {
           editable.focus();
           doc.getSelection().selectAllChildren(editable);
         };
-        // 편집기가 붙여넣기를 직접 처리하면 그 방식을 따르고, 아니면 브라우저 편집 명령을 씁니다.
+        // 편집기가 붙여넣기를 직접 처리하면 결과를 기다리기만 합니다.
+        // 그 위에 편집 명령까지 쓰면 편집기의 상태가 깨져 입력이 막힐 수 있습니다.
         selectAll();
         await wait(50);
         const data = new doc.defaultView.DataTransfer();
         data.setData("text/html", html);
         data.setData("text/plain", BODY);
-        editable.dispatchEvent(
+        const untouched = editable.dispatchEvent(
           new doc.defaultView.ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
         );
-        await wait(200);
-        if (squash(read()) === squash(BODY)) return;
-        selectAll();
-        await wait(50);
-        doc.execCommand("insertHTML", false, html);
+        if (untouched) doc.execCommand("insertHTML", false, html);
+        else await wait(300);
       },
     ];
   });
@@ -226,14 +236,19 @@ export async function help(home) {
   if (titleField) setValue(titleField, TITLE);
   let bodyDone = false;
   for (const [read, fill] of ways) {
+    let before;
+    let after;
     try {
+      before = squash(read());
       await fill();
       await wait(150);
-      bodyDone = squash(read()) === squash(BODY);
+      after = squash(read());
     } catch {
-      bodyDone = false;
+      continue;
     }
-    if (bodyDone) break;
+    bodyDone = after === squash(BODY);
+    // 내용이 바뀌었는데 다르게 들어갔으면, 다른 방법을 겹쳐 쓰지 않고 멈춥니다.
+    if (bodyDone || after !== before) break;
   }
   const titleDone = titleField?.value === TITLE;
 

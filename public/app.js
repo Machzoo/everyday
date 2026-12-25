@@ -228,6 +228,50 @@ function moveOn(savedIndex) {
   }
 }
 
+// 다른 사이트를 새로고침해도 남아 있도록, 복사 버튼을 이 탭에 딸린 작은 창에 띄웁니다.
+async function openCopyWindow() {
+  const size = { width: 300, height: 220 };
+  const floating = window.documentPictureInPicture;
+  let popup;
+  try {
+    popup = floating
+      ? await floating.requestWindow(size)
+      : window.open("", "everyday-copy", `popup,width=${size.width},height=${size.height}`);
+  } catch {
+    // 아래에서 열지 못했다고 알립니다.
+  }
+  if (!popup) {
+    $("copy-window-message").textContent = "창을 열지 못했습니다. 팝업 차단을 확인해 주세요.";
+    return;
+  }
+  $("copy-window-message").textContent = floating
+    ? ""
+    : "이 브라우저에서는 창이 항상 위에 있지 않습니다. 크롬이나 엣지에서는 항상 위에 뜹니다.";
+
+  const status = element("p", { className: "hint", role: "status" });
+  const copyButton = (name, text) => {
+    const button = element("button", { className: "primary", textContent: `${name} 복사` });
+    button.addEventListener("click", async () => {
+      try {
+        await popup.navigator.clipboard.writeText(text);
+        status.textContent = `${name}을 복사했습니다.`;
+      } catch {
+        status.textContent = "복사하지 못했습니다. 다시 눌러 주세요.";
+      }
+    });
+    return button;
+  };
+  popup.document.title = "홍보이벤트 복사";
+  popup.document.documentElement.lang = "ko";
+  const css = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+  popup.document.head.append(
+    element("style", { textContent: css.map((rule) => rule.cssText).join("\n") }),
+  );
+  popup.document.body.replaceChildren(
+    element("div", { className: "copy-panel" }, copyButton("제목", TITLE), copyButton("본문", BODY), status),
+  );
+}
+
 // 버튼을 다시 만들지 않고 글자만 바꿔, 세는 동안에도 누를 수 있게 합니다.
 function tick() {
   SITES.forEach((_, index) => {
@@ -277,6 +321,10 @@ $("message-title").addEventListener("input", (event) => {
 });
 $("copy-title").addEventListener("click", () => copy(TITLE, "제목"));
 $("copy-body").addEventListener("click", () => copy(BODY, "내용"));
+$("open-copy").addEventListener("click", openCopyWindow);
+// 휴대폰에서는 작은 창을 띄울 수 없습니다.
+$("copy-window").hidden =
+  !window.documentPictureInPicture && matchMedia("(pointer: coarse)").matches;
 $("paste").addEventListener("click", pasteAddress);
 $("copy-message").addEventListener("click", copyMessage);
 $("bookmarklet").href = bookmarklet(location.origin);
