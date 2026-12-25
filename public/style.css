@@ -56,9 +56,7 @@ h2 {
 }
 
 .back {
-  display: inline-block;
-  padding: 0.5rem 0;
-  color: var(--accent);
+  margin-bottom: 1rem;
 }
 
 #menu {

@@ -12,8 +12,12 @@
 
 #top {
   display: flex;
+  gap: 1rem;
   align-items: center;
-  justify-content: space-between;
+}
+
+#alarm .back {
+  margin-bottom: 0;
 }
 
 #status {
@@ -361,7 +365,7 @@
   }
 
   #alarm .back {
-    padding: 0.25rem 0;
+    min-height: 32px;
   }
 
   #columns {
