@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>아이템 시간 테스트</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="item.css" />
+    <script type="module" src="item.js"></script>
+  </head>
+  <body>
+    <main>
+      <a class="back button primary" href="./">← 메인으로</a>
+      <header>
+        <h1>아이템 시간 테스트</h1>
+      </header>
+      <p class="hint">접속 1시간마다 1개, 재접속하면 시간이 처음부터라고 보고 계산합니다.</p>
+
+      <form id="setup" hidden>
+        <label for="count">지금 가지고 있는 개수</label>
+        <input id="count" type="text" inputmode="numeric" autocomplete="off" placeholder="예: 12" required />
+        <label for="connected">접속한 시각 (모르면 비워 두세요)</label>
+        <input id="connected" type="time" />
+        <button class="primary wide" type="submit">시작</button>
+      </form>
+
+      <section id="running" hidden>
+        <div id="result">
+          <h2>지금 있어야 할 개수</h2>
+          <p id="expected"></p>
+          <p id="gain"></p>
+          <p id="next-item"></p>
+        </div>
+        <div class="actions">
+          <button id="reconnect" class="primary" type="button">재접속했음</button>
+          <button id="disconnect" type="button">접속 끊김</button>
+        </div>
+
+        <div id="adjust">
+          <h2>시간 보정</h2>
+          <button id="align" class="wide" type="button">방금 아이템 1개 받음</button>
+          <p class="hint">아이템이 들어온 순간 누르면 그 시각에 맞춥니다.</p>
+          <p id="anchor"></p>
+          <div id="shifts">
+            <button type="button" data-minutes="-10">-10분</button>
+            <button type="button" data-minutes="-1">-1분</button>
+            <button type="button" data-minutes="1">+1분</button>
+            <button type="button" data-minutes="10">+10분</button>
+          </div>
+        </div>
+
+        <h2>접속 기록</h2>
+        <ol id="sessions"></ol>
+      </section>
+
+      <p id="notice" role="status"></p>
+      <div class="actions">
+        <button id="undo" type="button" hidden>되돌리기</button>
+        <button id="restart" type="button" hidden>처음부터 다시</button>
+      </div>
+    </main>
+  </body>
+</html>

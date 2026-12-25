@@ -1,0 +1,119 @@
+#setup {
+  margin-top: 1rem;
+}
+
+#setup label {
+  display: block;
+  margin: 1rem 0 0.35rem;
+}
+
+#setup input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+}
+
+.wide {
+  width: 100%;
+  justify-content: center;
+}
+
+#setup .wide {
+  min-height: 52px;
+  margin-top: 1.25rem;
+}
+
+#result {
+  margin-top: 1.25rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+#expected {
+  color: var(--accent);
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+#gain {
+  color: var(--muted);
+}
+
+#next-item {
+  margin-top: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.actions button {
+  flex: 1;
+  justify-content: center;
+}
+
+#adjust {
+  margin: 1.75rem 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+#adjust .wide {
+  margin-top: 0.5rem;
+}
+
+#anchor {
+  margin-top: 1rem;
+}
+
+#shifts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+#shifts button {
+  justify-content: center;
+  padding: 0;
+}
+
+#sessions {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+#sessions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+#sessions strong {
+  flex-shrink: 0;
+}
+
+#notice {
+  min-height: 1.6em;
+  margin-top: 1rem;
+  color: var(--muted);
+}
