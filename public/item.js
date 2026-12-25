@@ -11,6 +11,8 @@ import {
   recentTime,
   reconnect,
   recordCheck,
+  removeCheck,
+  removeReconnect,
   reviewChecks,
   shift,
   startRun,
@@ -87,15 +89,46 @@ function change(next, message) {
   render();
 }
 
-function renderSessions(now) {
-  const rows = run.sessions.map((session, index) => {
+function removeButton(label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "remove";
+  button.textContent = "삭제";
+  button.setAttribute("aria-label", `${label} 삭제`);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// 매초 다시 만들면 누르는 중에 버튼이 사라지므로, 기록이 바뀔 때만 만들고 시간만 고칩니다.
+let listed = null;
+
+function renderLists(now) {
+  if (listed !== run) {
+    listed = run;
+    renderSessions();
+    renderChecks(now);
+  }
+  const { at, end } = current(run);
+  $("#sessions strong").textContent = formatSpan((end ?? now) - at);
+}
+
+function renderSessions() {
+  const rows = run.sessions.map(({ at, end }, index) => {
     const row = document.createElement("li");
     const text = document.createElement("span");
-    const end = session.end === null ? "접속 중" : timeFormat.format(session.end);
-    text.textContent = `${index === 0 ? "시작" : "재접속"} ${timeFormat.format(session.at)} ~ ${end}`;
+    const label = `${index === 0 ? "시작" : "재접속"} ${timeFormat.format(at)}`;
+    text.textContent = `${label} ~ ${end === null ? "접속 중" : timeFormat.format(end)}`;
     const span = document.createElement("strong");
-    span.textContent = formatSpan((session.end ?? now) - session.at);
+    if (end !== null) span.textContent = formatSpan(end - at);
     row.append(text, span);
+    if (index > 0) {
+      row.append(
+        removeButton(label, () => {
+          const next = addLog(removeReconnect(run, index), `${label} 기록 삭제`, Date.now());
+          change(next, "재접속 기록을 지웠습니다. 계속 접속해 있던 것으로 계산합니다.");
+        }),
+      );
+    }
     return row;
   });
   $("#sessions").replaceChildren(...rows.reverse());
@@ -116,13 +149,18 @@ function renderCount(selector, result, now) {
 }
 
 function renderChecks(now) {
-  const rows = reviewChecks(run, now).map((check) => {
+  const rows = reviewChecks(run, now).map(({ at, actual, result }, index) => {
     const row = document.createElement("li");
     const text = document.createElement("span");
-    text.textContent = `${timeFormat.format(check.at)} ${format(check.actual)}개`;
-    const result = document.createElement("strong");
-    result.textContent = check.result;
-    row.append(text, result);
+    const label = `${timeFormat.format(at)} ${format(actual)}개`;
+    text.textContent = label;
+    const verdict = document.createElement("strong");
+    verdict.textContent = result;
+    const remove = removeButton(label, () => {
+      const next = addLog(removeCheck(run, index), `실제 개수 ${label} 기록 삭제`, Date.now());
+      change(next, "적은 개수를 지웠습니다.");
+    });
+    row.append(text, verdict, remove);
     return row;
   });
   $("#checks").replaceChildren(...rows.reverse());
@@ -192,8 +230,7 @@ function render() {
     : "가끔 지금 확인을 눌러 개수를 적으면, 개수가 바뀐 때를 보고 범위를 좁힙니다. 다음 아이템이 올 무렵에 자주 적을수록 정확해집니다.";
   $("#disconnect").disabled = !online;
   $("#adjust").hidden = !online;
-  renderSessions(now);
-  renderChecks(now);
+  renderLists(now);
 }
 
 $("#look-now").addEventListener("click", () => {

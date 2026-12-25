@@ -162,15 +162,26 @@
 #sessions li,
 #checks li {
   display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.6rem 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
   border-bottom: 1px solid var(--line);
 }
 
 #sessions strong,
 #checks span {
   flex-shrink: 0;
+}
+
+#sessions span,
+#checks strong {
+  flex: 1;
+}
+
+.remove {
+  min-height: 36px;
+  padding: 0 0.7rem;
+  font-size: 0.875rem;
 }
 
 #notice {

@@ -97,6 +97,17 @@ export function reconnect(run, now) {
   return { ...stopped, sessions: [...stopped.sessions, { at: now, anchor: now, end: null }] };
 }
 
+/** 잘못 누른 재접속을 지웁니다. 재접속하지 않은 것이므로 앞 접속이 끊기지 않고 이어진 것으로 봅니다. */
+export function removeReconnect(run, index) {
+  const sessions = run.sessions.filter((_, position) => position !== index);
+  sessions[index - 1] = { ...sessions[index - 1], end: run.sessions[index].end };
+  return { ...run, sessions };
+}
+
+export function removeCheck(run, index) {
+  return { ...run, checks: run.checks.filter((_, position) => position !== index) };
+}
+
 export const canShift = (run) =>
   current(run).end === null && (run.sessions.length > 1 || run.start !== "unknown");
 

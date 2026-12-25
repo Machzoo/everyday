@@ -12,6 +12,8 @@ import {
   recentTime,
   reconnect,
   recordCheck,
+  removeCheck,
+  removeReconnect,
   reviewChecks,
   shift,
   startRun,
@@ -110,6 +112,20 @@ test("says which count the real one matches", () => {
   assert.equal(check(4, 125), "둘 다 안 맞음 (이어지면 3개 적음, 처음부터면 2개 적음)");
   // 재접속하기 전에 적은 개수는 나중에도 그때까지의 접속으로 비교합니다.
   assert.equal(result(reconnect(recordCheck(known, 6, at(70)), at(110)), 300), "예상과 맞음");
+});
+
+test("removes a mistaken reconnect or count on its own", () => {
+  const mistaken = reconnect(recordCheck(unknown, 5, at(5)), at(10));
+  assert.deepEqual(removeReconnect(mistaken, 1), recordCheck(unknown, 5, at(5)));
+  assert.deepEqual(removeCheck(mistaken, 0).checks, []);
+  assert.equal(removeCheck(mistaken, 0).sessions.length, 2);
+
+  const twice = reconnect(mistaken, at(80));
+  const middle = removeReconnect(twice, 1);
+  assert.deepEqual(middle.sessions, [
+    { at: T, anchor: T, end: at(80) },
+    { at: at(80), anchor: at(80), end: null },
+  ]);
 });
 
 test("shifts the connection time within its limits", () => {
