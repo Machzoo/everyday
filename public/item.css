@@ -62,7 +62,8 @@
 
 .count {
   color: var(--accent);
-  font-size: clamp(2.1rem, 9vw, 3.25rem);
+  font-size: clamp(1.6rem, 7.5vw, 3.25rem);
+  white-space: nowrap;
   font-weight: 700;
   line-height: 1.3;
 }
