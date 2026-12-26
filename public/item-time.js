@@ -1,20 +1,23 @@
-// 접속 1시간마다 아이템 1개를 준다고 보고 있어야 할 개수를 계산합니다.
-// 재접속하면 1시간이 이어지는지 처음부터인지 확실하지 않아 두 가지로 계산합니다.
-export const HOUR = 60 * 60 * 1000;
+// 접속 55분마다 아이템 1개를 준다고 보고 있어야 할 개수를 계산합니다.
+// 재접속하면 55분이 이어지는지 처음부터인지 확실하지 않아 두 가지로 계산합니다.
+// 2026-12-26에 두 캐릭터의 기록으로 확인한 주기입니다. 처음에는 1시간으로 알고 있었습니다.
+export const CYCLE_MINUTES = 55;
+export const CYCLE = CYCLE_MINUTES * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const KOREA = 9 * HOUR;
 
 // run = {
 //   count, startedAt,
-//   start: 1시간이 언제 시작됐는지 "unknown"(모름), "typed"(접속 시각을 적음)
-//   sessions: [{ at, anchor, end }] at: 접속한 시각, anchor: 1시간을 세기 시작한 시각, end: 끊긴 시각(접속 중이면 null)
+//   start: 55분이 언제 시작됐는지 "unknown"(모름), "typed"(접속 시각을 적음)
+//   sessions: [{ at, anchor, end }] at: 접속한 시각, anchor: 55분을 세기 시작한 시각, end: 끊긴 시각(접속 중이면 null)
 //   checks: [{ at, actual }] 게임을 본 시각과 그때의 실제 개수
 //   log: [{ at, text }] 누른 순서
 // }
 
-/** 접속 시각이 한 시간 넘게 전이면 그동안 받은 것은 이미 count에 있으므로 남은 분만 이어서 셉니다. 모르면 null을 넣습니다. */
+/** 접속 시각이 한 주기(55분) 넘게 전이면 그동안 받은 것은 이미 count에 있으므로 남은 분만 이어서 셉니다. 모르면 null을 넣습니다. */
 export function startRun(count, connectedAt, now) {
-  const at = connectedAt === null ? now : now - ((now - connectedAt) % HOUR);
+  const at = connectedAt === null ? now : now - ((now - connectedAt) % CYCLE);
   return {
     count,
     startedAt: now,
@@ -28,7 +31,7 @@ export function startRun(count, connectedAt, now) {
 export const current = (run) => run.sessions.at(-1);
 
 /**
- * time까지의 계산. 시작할 때 1시간 중 이미 지난 시간(passed)이 0이면 low개이고,
+ * time까지의 계산. 시작할 때 55분 중 이미 지난 시간(passed)이 0이면 low개이고,
  * passed가 turn 이상이면 그 사이에 한 개를 더 받은 것이 됩니다.
  */
 function tally(run, carries, time) {
@@ -36,10 +39,10 @@ function tally(run, carries, time) {
     .filter(({ at }, index) => index === 0 || at <= time)
     .map(({ anchor, end }) => Math.min(end ?? time, time) - anchor);
   const progress = carries ? rest.reduce((sum, span) => sum + span, first) : first;
-  const later = carries ? 0 : rest.reduce((sum, span) => sum + Math.floor(span / HOUR), 0);
+  const later = carries ? 0 : rest.reduce((sum, span) => sum + Math.floor(span / CYCLE), 0);
   return {
-    low: run.count + later + Math.floor(progress / HOUR),
-    turn: HOUR - (progress % HOUR),
+    low: run.count + later + Math.floor(progress / CYCLE),
+    turn: CYCLE - (progress % CYCLE),
     // 처음부터 다시 센다면 다음 아이템은 마지막 접속 시각으로만 정해집니다.
     lastSpan: !carries && rest.length > 0 ? rest.at(-1) : null,
   };
@@ -52,11 +55,11 @@ function range({ low, turn }, { from, to }) {
 
 /**
  * 있어야 할 개수(low~high), 다음 아이템 시각(next), 적은 개수마다 맞는지(checks)를 계산합니다.
- * carries: 재접속해도 1시간이 이어진다고 볼지. 접속이 끊긴 동안은 어느 쪽도 세지 않습니다.
+ * carries: 재접속해도 55분이 이어진다고 볼지. 접속이 끊긴 동안은 어느 쪽도 세지 않습니다.
  * 적은 개수가 가능한 범위 안이면 passed를 좁히고, 규칙에 맞지 않으면 억지로 맞추지 않고 표시만 합니다.
  */
 export function forecast(run, carries, now) {
-  const passed = { from: 0, to: run.start === "unknown" ? HOUR : 1 };
+  const passed = { from: 0, to: run.start === "unknown" ? CYCLE : 1 };
   const checks = run.checks.map(({ at, actual }) => {
     const counted = tally(run, carries, at);
     const { low, high } = range(counted, passed);
@@ -73,10 +76,10 @@ export function forecast(run, carries, now) {
   let next = null;
   if (current(run).end === null) {
     if (counted.lastSpan !== null) {
-      const at = now + HOUR - (counted.lastSpan % HOUR);
+      const at = now + CYCLE - (counted.lastSpan % CYCLE);
       next = { from: at, to: at };
     } else if (low === high) {
-      const at = now + counted.turn + (low - counted.low) * HOUR;
+      const at = now + counted.turn + (low - counted.low) * CYCLE;
       next = { from: at - (passed.to - 1), to: at - passed.from };
     }
   }
@@ -91,7 +94,7 @@ export function disconnect(run, now) {
   return current(run).end === null ? replaceCurrent(run, { end: now }) : run;
 }
 
-/** 재접속한 시각만 적어 둡니다. 1시간이 이어지는지는 forecast가 두 가지로 계산합니다. */
+/** 재접속한 시각만 적어 둡니다. 55분이 이어지는지는 forecast가 두 가지로 계산합니다. */
 export function reconnect(run, now) {
   const stopped = disconnect(run, now);
   return { ...stopped, sessions: [...stopped.sessions, { at: now, anchor: now, end: null }] };
@@ -121,7 +124,7 @@ export function shift(run, ms, now) {
   const previous = run.sessions.at(-2);
   if (!previous) {
     // 시작 전에 받은 아이템은 count에 이미 들어 있습니다.
-    return ms < 0 && moved <= run.startedAt - HOUR ? null : changed;
+    return ms < 0 && moved <= run.startedAt - CYCLE ? null : changed;
   }
   if (moved < previous.at) return null;
   // 끊긴 시각보다 앞으로 옮기면 앞 접속도 그때 끝난 것으로 봅니다. 바로 재접속한 경우에는 함께 움직입니다.

@@ -1,4 +1,5 @@
 import {
+  CYCLE_MINUTES,
   addLog,
   canShift,
   current,
@@ -185,7 +186,7 @@ function addPanel(number) {
     $(".checks").replaceChildren(...rows.reverse());
   }
 
-  // 1시간을 세기 시작한 시각. 모르면 가능한 범위를 보여 줍니다.
+  // 55분을 세기 시작한 시각. 모르면 가능한 범위를 보여 줍니다.
   function anchorText({ passed }) {
     const { anchor } = run.sessions[0];
     if (run.start !== "unknown") return timeFormat.format(anchor);
@@ -199,7 +200,7 @@ function addPanel(number) {
     const summary = (result) => `${formatRange(result)}, ${nextText(result, now)}`;
     return [
       `[아이템 시간 테스트 기록] ${name()}`,
-      `복사한 시각: ${time(now)}`,
+      `복사한 시각: ${time(now)}, 계산 기준: ${CYCLE_MINUTES}분`,
       `시작: ${time(run.startedAt)}, ${run.count}개`,
       `재접속해도 이어지면: ${summary(carried)}, 세기 시작 ${anchorText(carried)}`,
       `재접속하면 처음부터면: ${summary(restarted)}, 세기 시작 ${anchorText(restarted)}`,
@@ -242,7 +243,7 @@ function addPanel(number) {
     $(".initial").textContent = `시작할 때 ${format(run.count)}개`;
     $(".anchor").textContent = reconnected
       ? `재접속한 시각: ${timeFormat.format(current(run).at)}`
-      : `1시간을 세기 시작한 시각: ${anchorText(carried)}`;
+      : `${CYCLE_MINUTES}분을 세기 시작한 시각: ${anchorText(carried)}`;
     $(".shifts").hidden = !canShift(run);
     $(".adjust-hint").textContent = canShift(run)
       ? "시각이 틀렸으면 고쳐 주세요."
