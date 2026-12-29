@@ -1,10 +1,25 @@
-import { MAX_MINUTES, cleanMinutes, dueAlarms, nextAlarms, readSettings } from "./alarm-times.js";
+import {
+  MAX_MINUTES,
+  REPEAT_BEFORE,
+  REPEAT_NAME,
+  cleanMinutes,
+  dueAlarms,
+  dueRepeat,
+  nextAlarms,
+  nextRepeats,
+  otherHalf,
+  readRepeat,
+  readSettings,
+  repeatRingMinutes,
+  validRepeatMinute,
+} from "./alarm-times.js";
 import { koreanDate } from "./post.js";
 import { EVENT_NAMES, LAST_DAY, allStarts, clock, dayNumber, visibleOn } from "./schedule.js";
 import { loadSound, removeSound, saveSound } from "./sound-store.js";
 
 const $ = (selector) => document.querySelector(selector);
 const SETTINGS_KEY = "everyday.alarm";
+const REPEAT_KEY = "everyday.alarm-repeat";
 const VOLUME_KEY = "everyday.alarm-volume";
 const DEFAULT_VOLUME = 80;
 const DEFAULT_SOUND = "alarm.m4a";
@@ -15,6 +30,7 @@ const MAX_FILE_MB = 20;
 const starts = allStarts();
 const rows = new Map();
 let settings = readSettings(read(SETTINGS_KEY));
+let repeat = readRepeat(read(REPEAT_KEY));
 let on = false;
 let lastCheck = 0;
 let audio = new Audio(DEFAULT_SOUND);
@@ -124,6 +140,15 @@ function renderDay(now) {
 const PRESETS = [0, 1, 3, 5, 10, 30];
 const beforeText = (minutes) => (minutes === 0 ? "정각" : `${minutes}분`);
 
+function timeButton(label, value, pressed, onClick) {
+  const button = element("button", { type: "button", className: "time" }, beforeText(value));
+  button.setAttribute("aria-pressed", pressed);
+  button.setAttribute("aria-label", `${label} ${beforeText(value)}${value ? " 전" : ""} 알람`);
+  button.dataset.minutes = value;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
 function row(label, names, className = "") {
   const check = element("input", { type: "checkbox" });
   const next = element("small");
@@ -191,17 +216,12 @@ function row(label, names, className = "") {
     const values = [...new Set([...PRESETS, ...settings[names[0]].minutes.filter(isOn)])];
     values.sort((x, y) => x - y);
     times.replaceChildren(
-      ...values.map((value) => {
-        const button = element("button", { type: "button", className: "time" }, beforeText(value));
-        button.setAttribute("aria-pressed", isOn(value));
-        button.setAttribute("aria-label", `${label} ${beforeText(value)}${value ? " 전" : ""} 알람`);
-        button.dataset.minutes = value;
-        button.addEventListener("click", () => {
+      ...values.map((value) =>
+        timeButton(label, value, isOn(value), () => {
           setTime(value, !isOn(value));
           (times.querySelector(`[data-minutes="${value}"]`) ?? open).focus();
-        });
-        return button;
-      }),
+        }),
+      ),
     );
   };
   return { check, next, showTimes };
@@ -222,7 +242,53 @@ function renderSettings() {
   all.showTimes();
 }
 
+// 30분마다 반복
+
+function renderRepeat() {
+  $("#repeat-on").checked = repeat.on;
+  $("#repeat").classList.toggle("disabled", !repeat.on);
+  $("#repeat-other").textContent = `${otherHalf(repeat.minute)}분`;
+  const rings = repeatRingMinutes(repeat).map((minute) => `${minute}분`);
+  let text = "꺼져 있어요";
+  if (repeat.on) text = rings.length ? `매시 ${rings.join(", ")}에 울려요` : "몇 분 전에 울릴지 골라 주세요";
+  $("#repeat-text").textContent = text;
+  $("#repeat-before").replaceChildren(
+    ...REPEAT_BEFORE.map((value) => {
+      const pressed = repeat.before.includes(value);
+      return timeButton(REPEAT_NAME, value, pressed, () => {
+        const before = REPEAT_BEFORE.filter((other) => (other === value ? !pressed : repeat.before.includes(other)));
+        // 꺼 둔 반복 알람의 시간을 고르면 반복 알람도 켭니다.
+        changeRepeat({ before, on: repeat.on || !pressed });
+        $(`#repeat-before [data-minutes="${value}"]`).focus();
+      });
+    }),
+  );
+}
+
+function changeRepeat(values) {
+  repeat = { ...repeat, ...values };
+  write(REPEAT_KEY, JSON.stringify(repeat));
+  renderRepeat();
+  render();
+}
+
+$("#repeat-minute").value = repeat.minute;
+$("#repeat-on").addEventListener("change", () => changeRepeat({ on: $("#repeat-on").checked }));
+$("#repeat-minute").addEventListener("input", () => {
+  const { value } = $("#repeat-minute");
+  // 분을 정하면 반복 알람도 켭니다.
+  if (value !== "" && validRepeatMinute(Number(value))) changeRepeat({ minute: Number(value), on: true });
+});
+// 잘못된 값을 쓰고 나가면 저장된 값으로 되돌립니다.
+$("#repeat-minute").addEventListener("blur", () => ($("#repeat-minute").value = repeat.minute));
+
 // 1초마다 바뀔 수 있는 것들
+
+function comingAlarms(now) {
+  const coming = [...nextAlarms(settings, now, starts), ...nextRepeats(repeat, now)];
+  const first = Math.min(...coming.map(({ ringAt }) => ringAt));
+  return coming.filter(({ ringAt }) => ringAt === first);
+}
 
 function render() {
   const now = Date.now();
@@ -232,7 +298,7 @@ function render() {
     next.textContent = event ? `다음 ${when(event.at, now)}` : "남은 일정 없음";
   }
 
-  const next = nextAlarms(settings, now, starts);
+  const next = comingAlarms(now);
   const nextText = next.length ? `${when(next[0].ringAt, now)} ${namesOf(next)}` : "";
   const chosen = EVENT_NAMES.some((name) => settings[name].on && settings[name].minutes.length);
   let upcoming = "켜기를 눌러야 울려요.";
@@ -285,7 +351,8 @@ function ring(alarms, now) {
   const text = alarms
     .map(({ name, at }) => {
       const left = Math.ceil((at - now) / 60_000);
-      return `${name} ${left > 0 ? `${left}분 전` : "시작"} (${timeFormat.format(at)})`;
+      const state = left > 0 ? `${left}분 전` : name === REPEAT_NAME ? "정각" : "시작";
+      return `${name} ${state} (${timeFormat.format(at)})`;
     })
     .join(", ");
   $("#ringing-text").textContent = text;
@@ -297,7 +364,7 @@ function ring(alarms, now) {
 function tick() {
   const now = Date.now();
   if (on) {
-    const due = dueAlarms(settings, lastCheck, now, starts);
+    const due = [...dueAlarms(settings, lastCheck, now, starts), ...dueRepeat(repeat, lastCheck, now)];
     lastCheck = now;
     if (due.length) ring(due, now);
   }
@@ -426,4 +493,5 @@ const worker = new Worker("alarm-worker.js");
 worker.addEventListener("message", tick);
 document.addEventListener("visibilitychange", tick);
 renderSettings();
+renderRepeat();
 tick();

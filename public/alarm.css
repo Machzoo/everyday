@@ -229,7 +229,8 @@
   border-top: 1px solid var(--line);
 }
 
-#events .check {
+#events .check,
+#repeat .check {
   display: flex;
   flex: 1 0 9rem;
   gap: 0.75rem;
@@ -238,7 +239,8 @@
   cursor: pointer;
 }
 
-#events input[type="checkbox"] {
+#events input[type="checkbox"],
+#repeat input[type="checkbox"] {
   flex: none;
   width: 1.35rem;
   height: 1.35rem;
@@ -258,6 +260,7 @@
 
 #events .before,
 #events .times,
+#repeat .times,
 #events form {
   display: flex;
   flex-wrap: wrap;
@@ -271,18 +274,21 @@
   padding-block: 0.4rem;
 }
 
-#events button {
+#events button,
+#repeat button {
   min-height: 40px;
   padding: 0 0.7rem;
 }
 
-#events .time {
+#events .time,
+#repeat .time {
   justify-content: center;
   min-width: 3.1rem;
   white-space: nowrap;
 }
 
-#events .time[aria-pressed="true"] {
+#events .time[aria-pressed="true"],
+#repeat .time[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
@@ -294,11 +300,13 @@
   white-space: nowrap;
 }
 
-#events .disabled .time {
+#events .disabled .time,
+#repeat.disabled .time {
   opacity: 0.45;
 }
 
-#events input[type="number"] {
+#events input[type="number"],
+#repeat input[type="number"] {
   width: 4rem;
   min-height: 40px;
   padding: 0 0.5rem;
@@ -325,6 +333,29 @@
 #volume-text {
   min-width: 3rem;
   font-variant-numeric: tabular-nums;
+}
+
+#repeat-title small {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+#repeat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  border-block: 1px solid var(--line);
+}
+
+#repeat-time {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  align-items: center;
 }
 
 #sound-name {
@@ -408,7 +439,8 @@
   }
 
   #settings button,
-  #events input[type="number"] {
+  #events input[type="number"],
+  #repeat input[type="number"] {
     min-height: 32px;
     padding-block: 0;
   }
@@ -417,7 +449,8 @@
     margin-top: 0.25rem;
   }
 
-  #events .check {
+  #events .check,
+  #repeat .check {
     min-height: 40px;
   }
 
@@ -470,6 +503,11 @@
 
   #events .check {
     flex: none;
+  }
+
+  #repeat .times {
+    justify-content: flex-start;
+    padding: 0.5rem 0 0.75rem;
   }
 
   #events .before {

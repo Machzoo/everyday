@@ -40,6 +40,22 @@
             <p class="hint">시작 몇 분 전에 울릴지 누르세요. 여러 개를 켤 수 있고, 다시 누르면 꺼져요.</p>
           </section>
 
+          <section aria-labelledby="repeat-title">
+            <h2 id="repeat-title">30분마다 반복 <small id="repeat-text"></small></h2>
+            <div id="repeat">
+              <label class="check">
+                <input id="repeat-on" type="checkbox" />
+                반복 알람
+              </label>
+              <label id="repeat-time">
+                매시
+                <input id="repeat-minute" type="number" min="0" max="59" step="1" inputmode="numeric" />
+                분, <span id="repeat-other"></span>
+              </label>
+              <div id="repeat-before" class="times" role="group" aria-label="반복 알람 몇 분 전에 울릴지"></div>
+            </div>
+          </section>
+
           <section id="sound" aria-labelledby="sound-title">
             <h2 id="sound-title">알람 소리</h2>
             <p id="sound-name">기본 소리</p>
