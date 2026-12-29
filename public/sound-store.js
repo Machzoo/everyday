@@ -1,6 +1,5 @@
-// 바꾼 알람 소리를 이 브라우저(IndexedDB)에 보관합니다.
+// 바꾼 알람 소리를 알람마다 이 브라우저(IndexedDB)에 보관합니다.
 const STORE = "sounds";
-const KEY = "alarm";
 
 const settled = (request) =>
   new Promise((resolve, reject) => {
@@ -25,6 +24,10 @@ async function run(mode, action) {
   }
 }
 
-export const loadSound = () => run("readonly", (store) => store.get(KEY));
-export const saveSound = (file) => run("readwrite", (store) => store.put(file, KEY));
-export const removeSound = () => run("readwrite", (store) => store.delete(KEY));
+// [key, 파일] 목록
+export async function loadSounds() {
+  const keys = await run("readonly", (store) => store.getAllKeys());
+  return Promise.all(keys.map(async (key) => [key, await run("readonly", (store) => store.get(key))]));
+}
+export const saveSound = (key, file) => run("readwrite", (store) => store.put(file, key));
+export const removeSound = (key) => run("readwrite", (store) => store.delete(key));

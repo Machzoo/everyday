@@ -15,7 +15,7 @@ import {
 } from "./alarm-times.js";
 import { koreanDate } from "./post.js";
 import { EVENT_NAMES, LAST_DAY, allStarts, clock, dayNumber, visibleOn } from "./schedule.js";
-import { loadSound, removeSound, saveSound } from "./sound-store.js";
+import { loadSounds, removeSound, saveSound } from "./sound-store.js";
 
 const $ = (selector) => document.querySelector(selector);
 const SETTINGS_KEY = "everyday.alarm";
@@ -33,8 +33,6 @@ let settings = readSettings(read(SETTINGS_KEY));
 let repeat = readRepeat(read(REPEAT_KEY));
 let on = false;
 let lastCheck = 0;
-let audio = new Audio(DEFAULT_SOUND);
-const backup = new Audio(BACKUP_SOUND);
 
 function read(key) {
   try {
@@ -149,6 +147,19 @@ function timeButton(label, value, pressed, onClick) {
   return button;
 }
 
+// 이 알람의 소리를 아래 "알람 소리"에서 바꿀 수 있게 고릅니다.
+function soundButton(name) {
+  const button = element("button", { type: "button", className: "pick-sound", title: `${name} 소리` }, "♪");
+  button.setAttribute("aria-label", `${name} 소리 바꾸기`);
+  button.dataset.sound = name;
+  button.addEventListener("click", () => {
+    showTarget(name);
+    $("#sound-target").focus();
+    $("#sound").animate([{ background: "var(--highlight)" }, { background: "transparent" }], 1_000);
+  });
+  return button;
+}
+
 function row(label, names, className = "") {
   const check = element("input", { type: "checkbox" });
   const next = element("small");
@@ -170,7 +181,7 @@ function row(label, names, className = "") {
       "li",
       { className },
       element("label", { className: "check" }, check, element("span", {}, label, next)),
-      element("div", { className: "before" }, times, open, form),
+      element("div", { className: "before" }, times, open, form, ...(names.length === 1 ? [soundButton(label)] : [])),
     ),
   );
 
@@ -272,6 +283,7 @@ function changeRepeat(values) {
   render();
 }
 
+$("#repeat").append(soundButton(REPEAT_NAME));
 $("#repeat-minute").value = repeat.minute;
 $("#repeat-on").addEventListener("change", () => changeRepeat({ on: $("#repeat-on").checked }));
 $("#repeat-minute").addEventListener("input", () => {
@@ -314,30 +326,64 @@ function render() {
   $(".back").target = on ? "_blank" : "";
 }
 
-// 울리기
+// 소리 재생. 여러 알람이 함께 울리는데 소리가 다르면 차례로 재생합니다.
+
+const COMMON = "alarm";
+const COMMON_LABEL = "모든 알람";
+// 알람 이름마다 따로 고른 소리. COMMON은 따로 고르지 않은 알람이 함께 씁니다.
+const sounds = new Map([[COMMON, { audio: new Audio(DEFAULT_SOUND) }]]);
+const backup = { audio: new Audio(BACKUP_SOUND) };
+const soundOf = (name) => sounds.get(name) ?? sounds.get(COMMON);
+let playing = null;
+let queue = [];
 
 function stopSound() {
-  audio.pause();
-  audio.currentTime = 0;
+  queue = [];
+  if (playing) {
+    const { audio } = playing;
+    playing = null;
+    audio.pause();
+    audio.currentTime = 0;
+  }
+  showPlaying();
 }
 
-async function playSound() {
+function playSounds(list) {
+  stopSound();
+  $("#sound-message").textContent = "";
+  queue = [...new Set(list)];
+  playNext();
+}
+
+async function playNext() {
+  const sound = queue.shift() ?? null;
+  playing = sound;
+  showPlaying();
+  if (!sound) return;
+  const { audio } = sound;
+  audio.volume = $("#volume").value / 100;
   audio.currentTime = 0;
+  audio.onended = () => playing === sound && playNext();
   try {
     await audio.play();
-    $("#sound-message").textContent = "";
   } catch (error) {
-    // 재생 중에 멈추거나 소리를 바꾼 경우는 오류가 아닙니다.
-    if (error.name === "AbortError") return;
-    if (error.name === "NotSupportedError" && audio !== backup) {
-      useSound(backup, "예비 소리");
-      await playSound();
+    // 재생 중에 멈추거나 다른 소리로 넘어간 경우는 오류가 아닙니다.
+    if (playing !== sound || error.name === "AbortError") return;
+    if (error.name === "NotSupportedError" && sound !== backup) {
       $("#sound-message").textContent = "알람 소리를 재생할 수 없어 예비 소리로 울려요.";
-      return;
+      if (!queue.includes(backup)) queue.unshift(backup);
+    } else {
+      $("#sound-message").textContent = "소리를 재생하지 못했어요. 들어보기를 눌러 확인해 주세요.";
     }
-    $("#sound-message").textContent = "소리를 재생하지 못했어요. 들어보기를 눌러 확인해 주세요.";
+    playNext();
   }
 }
+
+function showPlaying() {
+  $("#preview").textContent = playing ? "멈추기" : "들어보기";
+}
+
+// 울리기
 
 function notify(text) {
   try {
@@ -357,7 +403,7 @@ function ring(alarms, now) {
     .join(", ");
   $("#ringing-text").textContent = text;
   $("#ringing").hidden = false;
-  playSound();
+  playSounds(alarms.map(({ name }) => soundOf(name)));
   notify(text);
 }
 
@@ -395,10 +441,10 @@ addEventListener("beforeunload", (event) => {
   if (on) event.preventDefault();
 });
 
-// 소리
+// 소리 설정
 
 function showVolume() {
-  audio.volume = $("#volume").value / 100;
+  if (playing) playing.audio.volume = $("#volume").value / 100;
   $("#volume-text").textContent = `${$("#volume").value}%`;
 }
 
@@ -408,42 +454,71 @@ $("#volume").addEventListener("input", () => {
   write(VOLUME_KEY, $("#volume").value);
 });
 
-function useSound(next, name) {
-  stopSound();
-  if (audio.src.startsWith("blob:")) URL.revokeObjectURL(audio.src);
-  audio = next;
-  for (const type of ["onplay", "onpause", "onended"]) {
-    audio[type] = () => {
-      $("#preview").textContent = audio.paused || audio.ended ? "들어보기" : "멈추기";
-    };
+const targets = [COMMON, ...EVENT_NAMES, REPEAT_NAME];
+$("#sound-target").append(...targets.map((key) => element("option", { value: key })));
+
+const fileNameOf = (key) => sounds.get(key)?.name;
+
+function renderSounds() {
+  const target = $("#sound-target").value;
+  const common = fileNameOf(COMMON) ?? "기본 소리";
+  for (const option of $("#sound-target").options) {
+    const label = option.value === COMMON ? COMMON_LABEL : option.value;
+    option.textContent = option.value !== COMMON && sounds.has(option.value) ? `${label} (따로)` : label;
   }
-  showVolume();
-  $("#preview").textContent = "들어보기";
-  $("#sound-name").textContent = name ?? "기본 소리";
-  $("#reset").hidden = !name;
+  for (const button of document.querySelectorAll("[data-sound]")) {
+    button.classList.toggle("own", sounds.has(button.dataset.sound));
+  }
+  const inherits = target !== COMMON && !sounds.has(target);
+  $("#sound-name").textContent = inherits ? `공통: ${common}` : (fileNameOf(target) ?? "기본 소리");
+  $("#sound-name").title = $("#sound-name").textContent;
+  $("#reset").hidden = !fileNameOf(target);
+  $("#reset").textContent = target === COMMON ? "기본 소리로" : "공통 소리로";
+}
+
+function showTarget(key) {
+  $("#sound-target").value = key;
+  $("#sound-message").textContent = "";
+  renderSounds();
+}
+
+// sound가 없으면 처음 상태로 되돌립니다.
+function setSound(key, sound) {
+  const old = sounds.get(key);
+  if (old && playing === old) stopSound();
+  if (old?.name) URL.revokeObjectURL(old.audio.src);
+  if (sound) sounds.set(key, sound);
+  else if (key === COMMON) sounds.set(COMMON, { audio: new Audio(DEFAULT_SOUND) });
+  else sounds.delete(key);
+  renderSounds();
 }
 
 // 재생할 수 있는 파일인지 확인한 뒤에 돌려줍니다.
 function openSound(file) {
   return new Promise((resolve, reject) => {
-    const next = new Audio(URL.createObjectURL(file));
-    next.addEventListener("canplay", () => resolve(next), { once: true });
-    next.addEventListener(
+    const audio = new Audio(URL.createObjectURL(file));
+    audio.addEventListener("canplay", () => resolve({ audio, name: file.name }), { once: true });
+    audio.addEventListener(
       "error",
       () => {
-        URL.revokeObjectURL(next.src);
-        reject(next.error);
+        URL.revokeObjectURL(audio.src);
+        reject(audio.error);
       },
       { once: true },
     );
   });
 }
 
-$("#preview").addEventListener("click", () => (audio.paused ? playSound() : stopSound()));
+$("#sound-target").addEventListener("change", () => showTarget($("#sound-target").value));
+$("#preview").addEventListener("click", () => {
+  if (playing) stopSound();
+  else playSounds([soundOf($("#sound-target").value)]);
+});
 $("#choose").addEventListener("click", () => $("#file").click());
 
 $("#file").addEventListener("change", async () => {
   const [file] = $("#file").files;
+  const target = $("#sound-target").value;
   $("#file").value = "";
   if (!file) return;
   const message = $("#sound-message");
@@ -453,40 +528,48 @@ $("#file").addEventListener("change", async () => {
   }
   message.textContent = "소리를 불러오는 중이에요.";
   try {
-    useSound(await openSound(file), file.name);
+    setSound(target, await openSound(file));
   } catch {
     message.textContent = "재생할 수 없는 파일이에요. mp3, m4a, wav 파일을 골라 주세요.";
     return;
   }
+  const label = target === COMMON ? COMMON_LABEL : target;
   try {
-    await saveSound(file);
-    message.textContent = "이 소리로 바꿨어요.";
+    await saveSound(target, file);
+    message.textContent = `${label} 소리를 바꿨어요.`;
   } catch {
-    message.textContent = "소리를 바꿨지만 저장하지 못했어요. 페이지를 새로 열면 기본 소리로 돌아가요.";
+    message.textContent = `${label} 소리를 바꿨지만 저장하지 못했어요. 페이지를 새로 열면 되돌아가요.`;
   }
 });
 
 $("#reset").addEventListener("click", async () => {
-  useSound(new Audio(DEFAULT_SOUND));
+  const target = $("#sound-target").value;
+  setSound(target, null);
   try {
-    await removeSound();
-    $("#sound-message").textContent = "기본 소리로 되돌렸어요.";
+    await removeSound(target);
+    $("#sound-message").textContent = "되돌렸어요.";
   } catch {
-    $("#sound-message").textContent = "저장된 소리를 지우지 못했어요. 다시 눌러 주세요.";
-    $("#reset").hidden = false;
+    $("#sound-message").textContent = "저장된 소리를 지우지 못했어요. 페이지를 새로 열면 다시 나와요.";
   }
 });
 
-useSound(audio);
-$("#choose").disabled = true;
-loadSound()
-  .then(async (file) => file && useSound(await openSound(file), file.name))
-  .catch(() => {
-    $("#sound-message").textContent = "저장한 소리를 불러오지 못해 기본 소리로 울려요.";
-  })
-  .finally(() => {
-    $("#choose").disabled = false;
-  });
+async function restoreSounds() {
+  $("#choose").disabled = true;
+  try {
+    const saved = await loadSounds();
+    const opened = await Promise.allSettled(
+      saved.map(async ([key, file]) => targets.includes(key) && setSound(key, await openSound(file))),
+    );
+    if (opened.some(({ status }) => status === "rejected")) throw new Error("재생할 수 없는 소리");
+  } catch {
+    $("#sound-message").textContent = "저장한 소리 일부를 불러오지 못했어요. 그 알람은 공통 소리로 울려요.";
+  }
+  $("#choose").disabled = false;
+}
+
+showVolume();
+renderSounds();
+restoreSounds();
 
 // 가려진 탭에서는 페이지 타이머가 느려지므로 워커가 1초마다 깨웁니다.
 const worker = new Worker("alarm-worker.js");

@@ -35,9 +35,8 @@
           <p class="hint">이 탭을 열어 둔 동안만 울려요. 다른 탭이나 게임을 보고 있어도 괜찮아요. 페이지를 새로 열면 다시 켜 주세요.</p>
 
           <section aria-labelledby="events-title">
-            <h2 id="events-title">이벤트</h2>
+            <h2 id="events-title">이벤트 <small>몇 분 전에 울릴지 여러 개 고를 수 있어요. ♪는 소리 바꾸기</small></h2>
             <ul id="events"></ul>
-            <p class="hint">시작 몇 분 전에 울릴지 누르세요. 여러 개를 켤 수 있고, 다시 누르면 꺼져요.</p>
           </section>
 
           <section aria-labelledby="repeat-title">
@@ -57,7 +56,11 @@
           </section>
 
           <section id="sound" aria-labelledby="sound-title">
-            <h2 id="sound-title">알람 소리</h2>
+            <div id="sound-head">
+              <h2 id="sound-title">알람 소리</h2>
+              <select id="sound-target" aria-label="소리를 바꿀 알람"></select>
+              <p id="sound-message" class="hint" role="status"></p>
+            </div>
             <p id="sound-name">기본 소리</p>
             <label id="volume-row">
               볼륨
@@ -70,7 +73,6 @@
               <button id="reset" hidden>기본 소리로</button>
             </div>
             <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav" hidden />
-            <p id="sound-message" class="hint" role="status"></p>
           </section>
         </div>
 

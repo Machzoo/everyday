@@ -335,6 +335,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+#events-title small,
 #repeat-title small {
   margin-left: 0.4rem;
   color: var(--muted);
@@ -344,7 +345,7 @@
 #repeat {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1rem;
+  gap: 0 0.75rem;
   align-items: center;
   justify-content: space-between;
   margin-top: 0.25rem;
@@ -356,6 +357,45 @@
   flex: none;
   gap: 0.4rem;
   align-items: center;
+}
+
+#sound {
+  --highlight: light-dark(#bfe3d1, #2f5a48);
+  border-radius: 8px;
+}
+
+#sound-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+
+#sound-head .hint {
+  margin-top: 0;
+}
+
+#sound-target {
+  min-height: 40px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+}
+
+/* 따로 고른 소리가 있으면 채워진 색으로 보입니다. */
+#alarm .pick-sound {
+  justify-content: center;
+  min-width: 2.25rem;
+  padding: 0;
+}
+
+#alarm .pick-sound.own {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 #sound-name {
@@ -414,6 +454,11 @@
     font-size: 1rem;
   }
 
+  /* 직접 입력하는 동안 줄이 넘치지 않게 합니다. */
+  #events form:not([hidden]) + .pick-sound {
+    display: none;
+  }
+
   /* 알람이 울려도 아래 내용이 밀리지 않게 옆에 나옵니다. */
   #status {
     grid-auto-columns: minmax(0, 1fr);
@@ -470,14 +515,16 @@
     align-items: center;
   }
 
-  #sound h2,
-  #sound-message {
+  #sound-head {
     width: 100%;
   }
 
+  #sound-target {
+    min-height: 28px;
+  }
+
   #sound-name,
-  #sound-buttons,
-  #sound-message {
+  #sound-buttons {
     margin-top: 0;
   }
 
@@ -507,7 +554,11 @@
 
   #repeat .times {
     justify-content: flex-start;
-    padding: 0.5rem 0 0.75rem;
+    padding: 0.5rem 0;
+  }
+
+  #repeat .pick-sound {
+    margin-bottom: 0.75rem;
   }
 
   #events .before {
